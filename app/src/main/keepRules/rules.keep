@@ -1,0 +1,67 @@
+# Project-specific R8 rules for XLocale.
+# AGP automatically combines all rule files in src/main/keepRules.
+
+-obfuscationdictionary        proguard-dic-6.txt
+-renamesourcefileattribute    proguard-dic-6.txt
+-classobfuscationdictionary   proguard-dic-6.txt
+-packageobfuscationdictionary proguard-dic-6.txt
+-repackageclasses             java.io
+-dontwarn                     **
+
+-keepattributes Signature
+-keepattributes *Annotation*
+-keepattributes Exceptions
+-keepattributes InnerClasses
+-keepattributes RuntimeVisibleParameterAnnotations
+
+-optimizationpasses 5
+-optimizations !code/simplification/arithmetic,!field/*,!class/merging/*
+
+##########################################################################################################
+# LogCat
+-assumenosideeffects class android.util.Log {
+    public static *** d(...);
+    public static *** v(...);
+}
+
+##########################################################################################################
+# Kotlin
+-assumenosideeffects class kotlin.jvm.internal.Intrinsics {
+    public static void checkExpressionValueIsNotNull(java.lang.Object, java.lang.String);
+    public static void checkFieldIsNotNull(java.lang.Object, java.lang.String);
+    public static void checkFieldIsNotNull(java.lang.Object, java.lang.String, java.lang.String);
+    public static void checkNotNull(java.lang.Object);
+    public static void checkNotNull(java.lang.Object, java.lang.String);
+    public static void checkNotNullExpressionValue(java.lang.Object, java.lang.String);
+    public static void checkNotNullParameter(java.lang.Object, java.lang.String);
+    public static void checkParameterIsNotNull(java.lang.Object, java.lang.String);
+    public static void checkReturnedValueIsNotNull(java.lang.Object, java.lang.String);
+    public static void checkReturnedValueIsNotNull(java.lang.Object, java.lang.String, java.lang.String);
+}
+
+##########################################################################################################
+# Fragment
+-keep class androidx.fragment.app.FragmentTransaction{ *; }
+-keep class androidx.fragment.app.FragmentTransaction$Op{ *; }
+-keepclassmembernames class androidx.lifecycle.LifecycleRegistry { <init>(androidx.lifecycle.LifecycleOwner,boolean); }
+
+##########################################################################################################
+# SLF4J
+-keep,allowobfuscation class org.slf4j.**{*;}
+-keep,allowobfuscation class ch.qos.logback.**{*;}
+-assumenosideeffects interface org.slf4j.Logger {
+    public void trace(...);
+    public void debug(...);
+    public boolean isTraceEnabled(...);
+    public boolean isDebugEnabled(...);
+}
+
+##########################################################################################################
+# Gson
+-keepclassmembers,allowobfuscation class * { @com.google.gson.annotations.SerializedName <fields>; }
+-keepclassmembers,allowobfuscation class * { @com.google.common.eventbus.Subscribe <methods>; }
+
+##########################################################################################################
+-keep class * implements de.robv.android.xposed.IXposedHookLoadPackage {
+    public void <init>();
+}
