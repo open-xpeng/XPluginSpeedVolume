@@ -26,31 +26,29 @@ import com.google.common.eventbus.SubscriberExceptionContext
 import com.google.common.eventbus.SubscriberExceptionHandler
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
-import de.robv.android.xposed.callbacks.XC_LoadPackage
-import com.xiaopeng.xposed.speed.volume.managers.IDexKitManager
 import com.xiaopeng.xposed.speed.volume.managers.ILoggerManager
-import com.xiaopeng.xposed.speed.volume.managers.IRuntimeManager
-import com.xiaopeng.xposed.speed.volume.managers.impls.ImplDexKitManager
 import com.xiaopeng.xposed.speed.volume.managers.impls.ImplLoggerManager
-import com.xiaopeng.xposed.speed.volume.managers.impls.ImplRuntimeManager
+import com.xiaopeng.xposed.speed.volume.module.service.CarServiceApplicationOnCreateCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.xposed.logger.LoggerKoin
 import com.xiaopeng.xposed.speed.volume.xposed.wrappers.IXposedHookLoadPackageCatching
 import com.xiaopeng.xposed.speed.volume.xposed.wrappers.XCMethodHookWrapper
 import com.xiaopeng.xposed.speed.volume.xposed.wrappers.XposedHelpersWrapper
+import de.robv.android.xposed.callbacks.XC_LoadPackage
 import io.reactivex.rxjava3.core.Completable
+import io.reactivex.rxjava3.core.CompletableOnSubscribe
 import io.reactivex.rxjava3.observers.DisposableCompletableObserver
 import io.reactivex.rxjava3.schedulers.Schedulers
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
-import org.koin.core.context.GlobalContext.startKoin
+import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.dsl.module
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 import java.util.concurrent.Executors
 
-class XposedMain @Keep constructor() : IXposedHookLoadPackageCatching, KoinComponent {
+class XposedMain @Keep constructor() : IXposedHookLoadPackageCatching {
 
     override fun handleLoadPackageCatching(loadPackageParam: XC_LoadPackage.LoadPackageParam) {
         XposedHelpersWrapper.findAndHookMethod(clazz = Application::class.java, methodName = "onCreate", XposedCallbackApplicationOnCreate(mLoadPackageParam = loadPackageParam))
@@ -58,7 +56,6 @@ class XposedMain @Keep constructor() : IXposedHookLoadPackageCatching, KoinCompo
 
     private class XposedCallbackApplicationOnCreate(private val mLoadPackageParam: XC_LoadPackage.LoadPackageParam) : XCMethodHookWrapper(), KoinComponent {
 
-        private val mDexKitManager: IDexKitManager by inject()
         private val mLoggerManager: ILoggerManager by inject()
 
         override fun beforeHookedMethodCatching(methodHookParam: MethodHookParam) {
@@ -68,26 +65,20 @@ class XposedMain @Keep constructor() : IXposedHookLoadPackageCatching, KoinCompo
         }
 
         private fun onApplicationOnCreate(application: Application) {
-            if (mLoadPackageParam.processName != "com.tencent.mm") {
+            val module: CompletableOnSubscribe? = when (mLoadPackageParam.packageName) {
+                "com.android.car" -> CarServiceApplicationOnCreateCompletableOnSubscribe
+                else              -> null
+            }
+
+            if (module == null) {
                 return
             }
 
             initKoin(application)
-            printLogger()
-
-            val moduleCompletableArray: Array<Completable> = arrayOf(
-//                Completable.create(ChatRoomMemberDecreaseCompletable),
-//                Completable.create(ChatRoomMessageRevokeCompletable),
-//                Completable.create(ChatRoomMessageTimeCompletable),
-//                Completable.create(DatabaseMessageInsertedCompletable),
-//                Completable.create(FullScreenIntentPermissionCompletable),
-//                Completable.create(MultiTalkBannerInCallCompletable),
-            )
 
             mLoggerManager.init()
                 .subscribeOn(Schedulers.io())
-                .andThen(mDexKitManager.init())
-                .andThen(Completable.mergeArrayDelayError(*moduleCompletableArray))
+                .andThen(Completable.create(module))
                 .subscribe(ModuleLoadCompletableObserver())
         }
 
@@ -105,8 +96,6 @@ class XposedMain @Keep constructor() : IXposedHookLoadPackageCatching, KoinCompo
             val mKoinModuleManager: Module = module {
                 // @formatter:off
                 single<ILoggerManager        > { ImplLoggerManager       ()  }
-                single<IRuntimeManager       > { ImplRuntimeManager      ()  }
-                single<IDexKitManager        > { ImplDexKitManager       ()  }
                 // @formatter:on
             }
 
@@ -117,17 +106,11 @@ class XposedMain @Keep constructor() : IXposedHookLoadPackageCatching, KoinCompo
             }
         }
 
-        private fun printLogger() {
-        }
-
         private val mGuavaAsyncEventBusSubscriberExceptionHandler: SubscriberExceptionHandler = SubscriberExceptionHandler { throwable: Throwable, context: SubscriberExceptionContext ->
             mLogger.error("Application:mGuavaAsyncEventBusSubscriberExceptionHandler method={}", context.subscriberMethod, throwable)
         }
 
         private class ModuleLoadCompletableObserver : DisposableCompletableObserver(), KoinComponent {
-
-            private val mRuntimeManager: IRuntimeManager by inject()
-            private val mLoadPackageParam: XC_LoadPackage.LoadPackageParam by inject()
 
             private val mLogger: Logger = LoggerFactory.getLogger(this.javaClass.simpleName)
 
@@ -137,7 +120,7 @@ class XposedMain @Keep constructor() : IXposedHookLoadPackageCatching, KoinCompo
 
             override fun onComplete() {
                 mLogger.info("XposedHookApplicationOnCreate =========================[START]=========================")
-                mLogger.info("XposedHookApplicationOnCreate versionName={}, versionCode={}, process={}", mRuntimeManager.wechatVersionName, mRuntimeManager.wechatVersionCode, mLoadPackageParam.processName)
+                mLogger.info("XposedHookApplicationOnCreate versionName={}, versionCode={}", BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
             }
 
             override fun onError(e: Throwable) {
@@ -145,7 +128,6 @@ class XposedMain @Keep constructor() : IXposedHookLoadPackageCatching, KoinCompo
                 mLogger.error("XposedHookApplicationOnCreate:onError", e)
             }
         }
-
 
     }
 

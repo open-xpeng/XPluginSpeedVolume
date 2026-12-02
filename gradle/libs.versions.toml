@@ -68,8 +68,13 @@ jetbrains-serialization-json  = 'org.jetbrains.kotlinx:kotlinx-serialization-jso
 jetbrains-kotlinx-atomicfu    = 'org.jetbrains.kotlinx:atomicfu:0.33.0'
 jetbrains-kotlinx-io          = 'org.jetbrains.kotlinx:kotlinx-io-core:0.9.3'                          # https://mvnrepository.com/artifact/org.jetbrains.kotlinx/kotlinx-io-core
 
+#
+# xpeng
+#
+xpeng-car     = 'io.github.xpeng:car:0.0.3'
 
 [plugins]
 android-application = { id = "com.android.application"     , version.ref = "agp"    }
+android-library     = { id = "com.android.library"         , version.ref = "agp"    }
 kotlin-android      = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 

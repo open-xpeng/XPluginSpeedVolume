@@ -49,10 +49,15 @@ class LoggerManagerInitOnSubscribe : CompletableOnSubscribeWrapper, KoinComponen
 
     private val mProcessName: String by lazy { String.format(Locale.ENGLISH, "%05d", Process.myPid()) }
 
+    private companion object {
+        private const val CACHE_DIR_EXTERNAL = "logs/xplugin/speed_volume"
+        private const val CACHE_DIR_FALLBACK = "/data/local/tmp/xplugin-speed-volume"
+    }
+
     override fun subscribe(emitter: CompletableEmitter) {
         val loggerContext: LoggerContext = LoggerFactory.getILoggerFactory() as LoggerContext
         loggerContext.reset()
-        loggerContext.putProperty("CACHE_DIR", File(mAppContext.externalCacheDir, "logs/xplugin/speed_volume").absolutePath)
+        loggerContext.putProperty("CACHE_DIR", resolveCacheDir().absolutePath)
         loggerContext.putProperty("PROCESS_ID", mProcessName)
 
         val logger: Logger = loggerContext.getLogger("ROOT")
@@ -98,6 +103,26 @@ class LoggerManagerInitOnSubscribe : CompletableOnSubscribeWrapper, KoinComponen
         logger.isAdditive = false
 
         emitter.onComplete()
+    }
+
+    /**
+     * CarService 是 directBootAware 的系统应用，开机早期 externalCacheDir 可能不可用，
+     * 这里逐级降级，避免 file appender 静默失效导致现场无法排障。
+     */
+    private fun resolveCacheDir(): File {
+        val externalDir = mAppContext.externalCacheDir
+        val externalCandidate = if (externalDir == null) null else File(externalDir, CACHE_DIR_EXTERNAL)
+        val candidates = listOfNotNull(externalCandidate, File(CACHE_DIR_FALLBACK))
+        for (candidate in candidates) {
+            val prepared = runCatching {
+                FileUtils.forceMkdir(candidate)
+                candidate
+            }.getOrNull()
+            if (prepared != null) {
+                return prepared
+            }
+        }
+        return File(CACHE_DIR_FALLBACK)
     }
 
     private fun initSlf4JLogCat(): LogcatAppender {

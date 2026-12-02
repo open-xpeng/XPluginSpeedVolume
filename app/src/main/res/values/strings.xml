@@ -19,5 +19,7 @@
     <string name="xposed_description">音量随车速自动变大变小，车速快就大声，车速慢就小声</string>
     <array name="xposed_scope">
         <item>com.android.car</item>
+        <item>android.car.settings</item>
+        <item>com.android.car.settings</item>
     </array>
 </resources>

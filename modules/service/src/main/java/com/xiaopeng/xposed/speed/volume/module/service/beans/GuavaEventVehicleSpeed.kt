@@ -14,14 +14,7 @@
  * limitations under the License.
  */
 
-package com.xiaopeng.xposed.speed.volume.managers
+package com.xiaopeng.xposed.speed.volume.module.service.beans
 
-import android.content.pm.PackageInfo
-
-interface IRuntimeManager {
-
-    val wechatPackageInfo: PackageInfo
-    val wechatVersionCode: Long
-    val wechatVersionName: String
-
+data class GuavaEventVehicleSpeed(val speed: Float) {
 }

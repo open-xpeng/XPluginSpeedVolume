@@ -42,4 +42,5 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "XPluginSpeedVolume"
-include(/* ...projectPaths = */ ":app")
+include(":app")
+include(":modules:service")

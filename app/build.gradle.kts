@@ -106,6 +106,8 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":modules:service"))
+
     implementation(libs.common.joor)
 
     compileOnly(libs.androidx.core.ktx)
@@ -132,6 +134,7 @@ dependencies {
     implementation(libs.common.io)
     implementation(libs.common.gson)
     implementation(libs.common.guava)
-    implementation(libs.common.dexkit)
+
+    testImplementation(libs.common.junit)
 
 }
