@@ -22,6 +22,8 @@ import com.xiaopeng.xposed.speed.volume.module.service.managers.impls.ImplRuntim
 import com.xiaopeng.xposed.speed.volume.module.service.modules.CarAudioDeviceInfoCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.module.service.modules.CarAudioServiceCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.module.service.modules.CarDrivingStateServiceCompletableOnSubscribe
+import com.xiaopeng.xposed.speed.volume.module.service.modules.CarPropertyServiceCompletableOnSubscribe
+import com.xiaopeng.xposed.speed.volume.module.service.modules.CarSpeedSimulateCompletableOnSubscribeImpl
 import com.xiaopeng.xposed.speed.volume.module.service.modules.SdvcLevelCompletableOnSubscribe
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.CompletableEmitter
@@ -47,7 +49,9 @@ object CarServiceApplicationOnCreateCompletableOnSubscribe : CompletableOnSubscr
         val modules: Array<Completable> = arrayOf(
             Completable.create(CarAudioDeviceInfoCompletableOnSubscribe),
             Completable.create(CarAudioServiceCompletableOnSubscribe),
+            Completable.create(CarPropertyServiceCompletableOnSubscribe),
             Completable.create(CarDrivingStateServiceCompletableOnSubscribe),
+            Completable.create(CarSpeedSimulateCompletableOnSubscribeImpl),
             Completable.create(SdvcLevelCompletableOnSubscribe),
         )
 

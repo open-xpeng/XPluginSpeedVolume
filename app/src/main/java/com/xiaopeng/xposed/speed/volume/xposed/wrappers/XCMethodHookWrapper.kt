@@ -24,8 +24,11 @@ open class XCMethodHookWrapper : XC_MethodHook() {
 
     final override fun beforeHookedMethod(methodHookParam: MethodHookParam) {
         super.beforeHookedMethod(methodHookParam)
-        runCatching { beforeHookedMethodCatching(methodHookParam) }
-            .onFailure { mLogger.error("XCMethodHookWrapper:beforeHookedMethod", it) }
+        try {
+            beforeHookedMethodCatching(methodHookParam)
+        } catch (e: Throwable) {
+            mLogger.error("XCMethodHookWrapper:beforeHookedMethod", e)
+        }
     }
 
     open fun beforeHookedMethodCatching(methodHookParam: MethodHookParam) {
@@ -33,8 +36,11 @@ open class XCMethodHookWrapper : XC_MethodHook() {
 
     final override fun afterHookedMethod(methodHookParam: MethodHookParam) {
         super.afterHookedMethod(methodHookParam)
-        runCatching { afterHookedMethodCatching(methodHookParam) }
-            .onFailure { mLogger.error("XCMethodHookWrapper:afterHookedMethod", it) }
+        try {
+            afterHookedMethodCatching(methodHookParam)
+        } catch (e: Throwable) {
+            mLogger.error("XCMethodHookWrapper:afterHookedMethod", e)
+        }
     }
 
     open fun afterHookedMethodCatching(methodHookParam: MethodHookParam) {

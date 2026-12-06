@@ -18,6 +18,7 @@ package com.xiaopeng.xposed.speed.volume.module.service.modules
 
 import android.content.Context
 import android.media.AudioGain
+import com.xiaopeng.xposed.speed.volume.module.service.commons.XC_MethodHookSafe
 import com.xiaopeng.xposed.speed.volume.module.service.managers.IRuntimeManager
 import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedHelpers
@@ -57,9 +58,9 @@ internal object CarAudioServiceCompletableOnSubscribe : CompletableOnSubscribe, 
         emitter.onComplete()
     }
 
-    private val mInitMethodHook: XC_MethodHook = object : XC_MethodHook() {
+    private val mInitMethodHook: XC_MethodHookSafe = object : XC_MethodHookSafe() {
 
-        override fun afterHookedMethod(param: MethodHookParam) {
+        override fun afterHookedMethodCatching(param: MethodHookParam) {
             val carAudioService = param.thisObject
             mRuntimeManager.carAudioService = carAudioService
             dumpDevices(carAudioService)
@@ -67,13 +68,19 @@ internal object CarAudioServiceCompletableOnSubscribe : CompletableOnSubscribe, 
     }
 
     /**
-     * 遍历全部音区、音量组与音频设备，输出增益范围与步进。
+     * 遍历全部音区、音量组与音频设备，输出增益范围、基准值与正向余量。
+     *
+     * 除打印外，这里把每台设备的增益范围写入 [IRuntimeManager]，
+     * 使 `setCurrentGain` 的高频回调无需再反射查询上下限即可钳制。
+     *
+     * 余量（`max - base`）是关键指标：随速补偿只加不减，余量为 0 时补偿对设备完全失效。
      *
      * 宿主保证 `mCarAudioZones` 非空数组，`getVolumeGroups()` 返回非空数组，
      * `getBusNumbers()` 返回的总线号必定能取到设备，故不做类型与空值判断。
      */
     private fun dumpDevices(carAudioService: Any) {
         val zones: Array<Any> = Reflect.on(carAudioService).get("mCarAudioZones")
+        var deviceCount = 0
 
         for (zoneObject in zones) {
             val groups: Array<Any> = Reflect.on(zoneObject).call("getVolumeGroups").get()
@@ -90,17 +97,25 @@ internal object CarAudioServiceCompletableOnSubscribe : CompletableOnSubscribe, 
                     val audioGain: AudioGain = Reflect.on(device).call("getAudioGain").get()
                     val stepMb: Int = audioGain.stepValue()
 
+                    // 基准由音量组当前索引反推，不读设备当前增益，避免把已叠加的偏移算进基准
+                    val baseGainMb = minGainMb + stepMb * groupIndex
+                    val headroomMb = maxGainMb - baseGainMb
+
                     mLogger.info(
-                        "CarAudioServiceCompletableOnSubscribe:device bus={} min={} max={} default={} step={} groupIndex={}",
-                        busNumber, minGainMb, maxGainMb, defaultGainMb, stepMb, groupIndex,
+                        "CarAudioServiceCompletableOnSubscribe:device bus={} min={} max={} default={} step={} groupIndex={} base={} headroom={}",
+                        busNumber, minGainMb, maxGainMb, defaultGainMb, stepMb, groupIndex, baseGainMb, headroomMb,
                     )
-                    if (mRuntimeManager.containsDevice(device)) {
-                        continue
+                    if (headroomMb <= 0) {
+                        mLogger.warn("CarAudioServiceCompletableOnSubscribe:no headroom bus={} base={} max={}", busNumber, baseGainMb, maxGainMb)
                     }
-                    mRuntimeManager.recordBaseGain(device, minGainMb + stepMb * groupIndex)
+
+                    mRuntimeManager.recordGainInfo(device, busNumber, minGainMb, maxGainMb, baseGainMb)
+                    deviceCount++
                 }
             }
         }
+
+        mLogger.info("CarAudioServiceCompletableOnSubscribe:devices enumerated count={} offsetMb={}", deviceCount, mRuntimeManager.currentOffsetMb)
     }
 
 }

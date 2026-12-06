@@ -28,6 +28,7 @@ import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import com.xiaopeng.xposed.speed.volume.managers.ILoggerManager
 import com.xiaopeng.xposed.speed.volume.managers.impls.ImplLoggerManager
+import com.xiaopeng.xposed.speed.volume.module.instrument.InstrumentApplicationOnCreateCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.module.service.CarServiceApplicationOnCreateCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.xposed.logger.LoggerKoin
 import com.xiaopeng.xposed.speed.volume.xposed.wrappers.IXposedHookLoadPackageCatching
@@ -66,8 +67,9 @@ class XposedMain @Keep constructor() : IXposedHookLoadPackageCatching {
 
         private fun onApplicationOnCreate(application: Application) {
             val module: CompletableOnSubscribe? = when (mLoadPackageParam.packageName) {
-                "com.android.car" -> CarServiceApplicationOnCreateCompletableOnSubscribe
-                else              -> null
+                "com.android.car"        -> CarServiceApplicationOnCreateCompletableOnSubscribe
+                "com.xiaopeng.instrument" -> InstrumentApplicationOnCreateCompletableOnSubscribe
+                else                     -> null
             }
 
             if (module == null) {

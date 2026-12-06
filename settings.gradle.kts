@@ -43,4 +43,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "XPluginSpeedVolume"
 include(":app")
+include(":modules:instrument")
 include(":modules:service")

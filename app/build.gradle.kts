@@ -106,6 +106,7 @@ kotlin {
 }
 
 dependencies {
+    implementation(project(":modules:instrument"))
     implementation(project(":modules:service"))
 
     implementation(libs.common.joor)

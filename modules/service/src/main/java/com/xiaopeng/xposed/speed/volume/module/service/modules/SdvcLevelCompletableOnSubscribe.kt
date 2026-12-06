@@ -54,11 +54,13 @@ internal object SdvcLevelCompletableOnSubscribe : CompletableOnSubscribe, KoinCo
             return
         }
 
-        val observer = LevelContentObserver(Handler(Looper.getMainLooper()))
+        val handler = Handler(Looper.getMainLooper())
+        val observer = LevelContentObserver(handler)
         mAppContext.contentResolver.registerContentObserver(Settings.Global.getUriFor(KEY), false, observer)
         mLevelObserver = observer
 
-        observer.onChange(false)
+        // 首次读取同样投递到主线程，保证与后续变更走同一线程，与增益重放串行
+        handler.post { applyLevel() }
         emitter.onComplete()
     }
 
@@ -66,12 +68,24 @@ internal object SdvcLevelCompletableOnSubscribe : CompletableOnSubscribe, KoinCo
     private class LevelContentObserver(handler: Handler) : ContentObserver(handler) {
 
         override fun onChange(selfChange: Boolean) {
-            val raw = Settings.Global.getInt(mAppContext.contentResolver, KEY, SdvcCompensationLevel.MEDIUM.raw)
-            val level = SdvcCompensationLevel.fromRaw(raw)
-            mSdvcGainManager.setLevel(level)
-            mLogger.info("SdvcLevelCompletableOnSubscribe:level={} raw={}", level.raw, raw)
+            applyLevel()
         }
 
+    }
+
+    /**
+     * 读取配置并下发档位。
+     *
+     * 同时打印键是否存在：`getInt` 的默认值与“键恰好等于默认值”无法区分，
+     * 排查配置是否生效时需要区分这两种情况。
+     */
+    private fun applyLevel() {
+        val resolver = mAppContext.contentResolver
+        val rawText: String? = Settings.Global.getString(resolver, KEY)
+        val raw = Settings.Global.getInt(resolver, KEY, SdvcCompensationLevel.MEDIUM.raw)
+        val level = SdvcCompensationLevel.fromRaw(raw)
+        mSdvcGainManager.setLevel(level)
+        mLogger.info("SdvcLevelCompletableOnSubscribe:level={} raw={} setting={}", level.raw, raw, rawText ?: "<absent>")
     }
 
     private const val KEY = "xplugin_sdvc_level"

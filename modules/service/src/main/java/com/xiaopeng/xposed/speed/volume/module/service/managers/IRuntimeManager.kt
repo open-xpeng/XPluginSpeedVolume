@@ -16,6 +16,7 @@
 
 package com.xiaopeng.xposed.speed.volume.module.service.managers
 
+import com.xiaopeng.xposed.speed.volume.module.service.beans.DeviceGainInfo
 import com.xiaopeng.xposed.speed.volume.module.service.beans.SdvcCompensationLevel
 
 /**
@@ -32,18 +33,41 @@ internal interface IRuntimeManager {
     /** 宿主 CarAudioService 实例。 */
     var carAudioService: Any?
 
-    /** 最近一次车速原始值，单位 m/s；无有效值时为空。 */
+    /** 最近一次车速原始值，单位随属性而定；无有效值时为空。 */
     var currentSpeedRaw: Float
 
     /** 当前补偿档位。 */
     var currentLevel: SdvcCompensationLevel
 
-    /** 记录用户音量基准值，重放时原样回填，避免偏移累加。 */
-    fun recordBaseGain(device: Any, baseMb: Int)
+    /**
+     * 是否正在重放增益。
+     *
+     * 重放会主动回调 `setCurrentGain`，这些调用并非用户操作音量，
+     * 期间必须以本标记拦住 [recordBaseGain]，避免把「基准 + 偏移」误存为新的基值。
+     */
+    var replaying: Boolean
 
-    fun containsDevice(device: Any): Boolean
+    /**
+     * 记录用户音量基准值，返回该设备的增益缓存。
+     *
+     * 设备首次出现时创建缓存，此时增益范围未知，钳制退化为放行；
+     * 范围随后由 [recordGainInfo] 补齐。热路径只做一次查找与一次写入。
+     * [replaying] 为 true 时（即调用来自重放）不刷新基准，避免偏移被累加进基准。
+     */
+    fun recordBaseGain(device: Any, baseMb: Int): DeviceGainInfo
 
-    fun baseGainEntries(): List<Map.Entry<Any, Int>>
+    /** 记录设备的增益范围与基准值，由 `CarAudioService#init` 之后一次性调用。 */
+    fun recordGainInfo(device: Any, busNumber: Int, minGainMb: Int, maxGainMb: Int, baseGainMb: Int)
+
+    /** 全部已登记设备及其增益缓存快照，用于按当前偏移重放增益。 */
+    fun baseGainEntries(): List<Map.Entry<Any, DeviceGainInfo>>
+
+    /**
+     * 登记「该总线范围未知」告警已打过一次，返回 true 表示首次登记。
+     *
+     * `setCurrentGain` 属高频回调，范围未就绪的告警必须限频。
+     */
+    fun markRangeUnknownLogged(busNumber: Int): Boolean
 
     fun clear()
 

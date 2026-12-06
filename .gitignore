@@ -2,6 +2,7 @@
 .kotlin
 .gradle
 /build/
+**/build/
 xcuserdata
 local.properties
 .idea
@@ -21,6 +22,6 @@ captures
 .vscode
 .worktrees
 target
-decompile
 logs
 docs
+decompile/
