@@ -32,20 +32,13 @@ import org.slf4j.LoggerFactory
 /**
  * 注入点：`com.android.car.audio.CarAudioDeviceInfo#setCurrentGain(int)`。
  *
- * 该方法是 AAOS 音量链路上唯一的硬件增益出口，入参为毫贝（mB）基准值。
- * 回调职责：
- * 1. 记录入参作为用户音量基准，供重放时原样回填，避免偏移累加；
- * 2. 将入参替换为 `基准 + 当前偏移`，并钳制在设备增益范围内。
+ * 该方法是 AAOS 音量链路上唯一的硬件增益出口，入参为毫贝基准值。
+ * 回调记录入参作为用户音量基准，并把入参替换为「基准 + 当前偏移」，钳制在设备增益范围内。
  *
- * 钳制是必须的：部分总线（如媒体/导航）在满音量时基准已接近 `maxGain`，
- * 叠加补偿后会越界，AAOS 对越界增益的处理是拒绝写入，表现为补偿完全无声。
+ * 钳制仅在增益范围就绪后执行：`CarAudioService#init` 之前宿主就会调用一次 `setCurrentGain`，
+ * 此时范围未知，若仍钳制会把增益拍到默认边界上而静音。
  *
- * 钳制仅在增益范围就绪后执行：`CarAudioService#init` 之前宿主就会调用一次
- * `setCurrentGain`（`synchronizeCurrentGainIndex`），此时范围未知，
- * 若仍做钳制会把增益拍到默认边界上（历史上表现为静音）。
- *
- * 该回调在音量调节与增益重放时高频执行，内部不做反射与对象分配，
- * 仅访问已缓存的 [DeviceGainInfo] 字段并完成一次加法与钳制。
+ * 回调高频执行，内部不做反射与对象分配，仅访问已缓存的 [DeviceGainInfo] 字段。
  */
 internal object CarAudioDeviceInfoCompletableOnSubscribe : CompletableOnSubscribe, KoinComponent {
 
@@ -80,8 +73,7 @@ internal object CarAudioDeviceInfoCompletableOnSubscribe : CompletableOnSubscrib
             }
 
             val requestedMb = baseMb + offsetMb
-            // 范围未就绪（CarAudioService#init 尚未枚举设备）时直接放行请求值，
-            // 否则 coerceIn 会把增益拍到边界上，极大概率直接静音
+            // 范围未就绪时直接放行请求值，否则 coerceIn 会把增益拍到边界上而静音
             val appliedMb = if (info.rangeKnown) {
                 requestedMb.coerceIn(info.minGainMb, info.maxGainMb)
             } else {
@@ -94,11 +86,7 @@ internal object CarAudioDeviceInfoCompletableOnSubscribe : CompletableOnSubscrib
         }
     }
 
-    /**
-     * 仅在越界且请求值发生变化时打印，避免高频回调刷屏。
-     *
-     * 未被钳制时复位标记，使下一次重新越界能再次被记录。
-     */
+    /** 仅在越界且请求值变化时打印；未被钳制时复位标记，使下次重新越界仍能被记录。 */
     private fun logClamp(info: DeviceGainInfo, requestedMb: Int, appliedMb: Int) {
         if (appliedMb == requestedMb) {
             info.lastClampedRequestMb = DeviceGainInfo.NO_CLAMP
@@ -115,12 +103,7 @@ internal object CarAudioDeviceInfoCompletableOnSubscribe : CompletableOnSubscrib
         )
     }
 
-    /**
-     * 增益范围未就绪时放行补偿，并按总线号限频告警一次。
-     *
-     * 首次出现说明 `CarAudioService#init` 的设备枚举确实没跑到本设备之前，
-     * 此时补偿无法钳制，只能原样下发——宁可越界被宿主拒写，也不能拍成 0 而静音。
-     */
+    /** 增益范围未就绪时放行补偿，并按总线号限频告警一次。 */
     private fun logUnknownRange(info: DeviceGainInfo) {
         if (!mRuntimeManager.markRangeUnknownLogged(info.busNumber)) {
             return

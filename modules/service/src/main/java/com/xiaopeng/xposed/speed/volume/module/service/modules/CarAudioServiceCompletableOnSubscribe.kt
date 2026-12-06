@@ -31,12 +31,9 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 /**
- * 缓存 `CarAudioService` 实例，并在其 `init()` 之后打印各音量组/设备的增益范围。
+ * 缓存 `CarAudioService` 实例，并在其 `init()` 之后枚举各音量组与设备的增益范围。
  *
- * `init()` 内部会对每个 zone 调用 `synchronizeCurrentGainIndex()`，触发一次
- * `setCurrentGain`，此时设备基准缓存已就绪。
- *
- * 输出的增益范围用于判断设备是否存在正增益余量。
+ * `init()` 内会为每个 zone 调用 `synchronizeCurrentGainIndex()`，届时设备基准缓存已就绪。
  */
 internal object CarAudioServiceCompletableOnSubscribe : CompletableOnSubscribe, KoinComponent {
 
@@ -68,15 +65,11 @@ internal object CarAudioServiceCompletableOnSubscribe : CompletableOnSubscribe, 
     }
 
     /**
-     * 遍历全部音区、音量组与音频设备，输出增益范围、基准值与正向余量。
+     * 枚举全部音区、音量组与音频设备，把增益范围写入 [IRuntimeManager]，
+     * 使 `setCurrentGain` 的高频回调无需反射查询上下限即可钳制。
      *
-     * 除打印外，这里把每台设备的增益范围写入 [IRuntimeManager]，
-     * 使 `setCurrentGain` 的高频回调无需再反射查询上下限即可钳制。
-     *
-     * 余量（`max - base`）是关键指标：随速补偿只加不减，余量为 0 时补偿对设备完全失效。
-     *
-     * 宿主保证 `mCarAudioZones` 非空数组，`getVolumeGroups()` 返回非空数组，
-     * `getBusNumbers()` 返回的总线号必定能取到设备，故不做类型与空值判断。
+     * 余量（`max - base`）是关键指标：随速补偿只加不减，余量为 0 时补偿对该设备完全失效。
+     * 宿主保证音区、音量组与总线号均有效，故不做空值与存在性判断。
      */
     private fun dumpDevices(carAudioService: Any) {
         val zones: Array<Any> = Reflect.on(carAudioService).get("mCarAudioZones")

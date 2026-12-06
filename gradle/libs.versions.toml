@@ -71,7 +71,7 @@ jetbrains-kotlinx-io          = 'org.jetbrains.kotlinx:kotlinx-io-core:0.9.3'   
 #
 # xpeng
 #
-xpeng-car     = 'io.github.xpeng:car:0.0.3'
+xpeng-car     = 'io.github.xpeng:car:0.0.4'
 
 [plugins]
 android-application = { id = "com.android.application"     , version.ref = "agp"    }

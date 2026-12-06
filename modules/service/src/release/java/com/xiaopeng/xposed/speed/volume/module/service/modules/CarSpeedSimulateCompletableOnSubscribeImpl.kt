@@ -18,13 +18,7 @@ package com.xiaopeng.xposed.speed.volume.module.service.modules
 
 import io.reactivex.rxjava3.core.CompletableEmitter
 
-/**
- * 模拟车速入口的 release 空实现。
- *
- * 不做任何注册，也不含任何模拟键字符串；空实现体极短，
- * R8 会把它连同 [CarSpeedSimulateCompletableOnSubscribe] 的调用点一并内联并消除，
- * 因此量产包内不存在任何模拟车速通路。
- */
+/** 模拟车速入口的 release 空实现，R8 会连同调用点一并消除，量产包内不含模拟通路。 */
 internal object CarSpeedSimulateCompletableOnSubscribeImpl : CarSpeedSimulateCompletableOnSubscribe {
 
     override fun subscribe(emitter: CompletableEmitter) {

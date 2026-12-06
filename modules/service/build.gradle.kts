@@ -35,7 +35,7 @@ dependencies {
 
     compileOnly(libs.common.xposed)
     compileOnly(libs.common.framework)
-    compileOnly(libs.xpeng.car)
+    compileOnly(libs.xpeng.car) { artifact { type = "aar" } }
 
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)

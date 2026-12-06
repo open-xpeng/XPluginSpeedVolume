@@ -31,13 +31,11 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 /**
- * 补偿档位来源：Settings.Global 的 `xplugin_sdvc_level`，取值 0~3 对应关、低、中、高。
+ * 补偿档位来源：`Settings.Global` 的 `xplugin_sdvc_level`，取值 0~3 对应关、低、中、高，
+ * 可通过 `adb shell settings put global xplugin_sdvc_level 2` 切换。
  *
- * 设置页未实现前，可通过下列命令切换档位：
- * `adb shell settings put global xplugin_sdvc_level 0|1|2|3`。
- * 键不存在时使用默认中档；恢复出厂设置清空该键后回落到默认值。
- *
- * 读取配置、切换档位与增益重放均在主线程执行，避免与 Hook 回调并发访问设备基准表。
+ * 键不存在时使用默认中档。读取配置、切换档位与增益重放均在主线程执行，
+ * 避免与 Hook 回调并发访问设备基准表。
  */
 internal object SdvcLevelCompletableOnSubscribe : CompletableOnSubscribe, KoinComponent {
 
@@ -73,12 +71,7 @@ internal object SdvcLevelCompletableOnSubscribe : CompletableOnSubscribe, KoinCo
 
     }
 
-    /**
-     * 读取配置并下发档位。
-     *
-     * 同时打印键是否存在：`getInt` 的默认值与“键恰好等于默认值”无法区分，
-     * 排查配置是否生效时需要区分这两种情况。
-     */
+    /** 读取配置并下发档位；额外打印原始文本，区分「键不存在」与「键值恰为默认值」。 */
     private fun applyLevel() {
         val resolver = mAppContext.contentResolver
         val rawText: String? = Settings.Global.getString(resolver, KEY)

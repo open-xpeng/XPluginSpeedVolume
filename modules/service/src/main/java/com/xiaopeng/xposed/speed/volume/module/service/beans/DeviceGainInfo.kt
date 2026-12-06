@@ -19,11 +19,8 @@ package com.xiaopeng.xposed.speed.volume.module.service.beans
 /**
  * 单个 `CarAudioDeviceInfo` 的增益状态缓存。
  *
- * `setCurrentGain` 回调位于硬件增益出口，频率高，不允许在内部做反射读取增益上下限；
- * 增益范围由 `CarAudioService#init` 期间一次性写入本对象，回调只做字段读写与一次比较。
- *
- * 宿主在 `init` 之前就可能触发 `setCurrentGain`（`synchronizeCurrentGainIndex`），
- * 此时范围未知，默认值取整数极值使钳制退化为放行。
+ * `setCurrentGain` 回调高频且不允许反射，增益范围由 `CarAudioService#init` 期间一次性写入。
+ * 宿主可能在 `init` 之前就触发回调，此时范围未知，默认值取整数极值使钳制退化为放行。
  */
 internal class DeviceGainInfo {
 
@@ -47,13 +44,7 @@ internal class DeviceGainInfo {
     @Volatile
     var lastClampedRequestMb: Int = NO_CLAMP
 
-    /**
-     * 增益范围是否已由 `CarAudioService#init` 写入。
-     *
-     * 未就绪时 [minGainMb] 为 [Int.MIN_VALUE]、[maxGainMb] 为 [Int.MAX_VALUE]，
-     * 本身已使钳制退化为放行；本标记用于在回调侧显式跳过钳制并限频告警，
-     * 避免「范围被误写为 0」这类异常情况下把增益拍成 0 而静音。
-     */
+    /** 增益范围是否已由 `CarAudioService#init` 写入；未就绪时跳过钳制并限频告警。 */
     @Volatile
     var rangeKnown: Boolean = false
 

@@ -17,12 +17,10 @@
 package com.xiaopeng.xposed.speed.volume.module.service.beans
 
 /**
- * 音量随速补偿表（SNDST-01-07 4.2）。
+ * 音量随速补偿表，按档位与升降方向给出各车速分带的补偿量。
  *
- * 按车速、补偿档位与车速变化方向给出补偿量，表中数值单位为 dB，查询结果换算为毫贝返回
- * （1 dB = 100 mB，与 AAOS 硬件增益单位一致）。
- *
- * 本类仅负责查表；方向判定与 5 km/h 迟滞带由 [com.xiaopeng.xposed.speed.volume.module.service.managers.SdvcGainManager] 负责。
+ * 表内单位为 dB，查询时换算成毫贝（1 dB = 100 mB）。
+ * 行号换算与迟滞判定由 [com.xiaopeng.xposed.speed.volume.module.service.managers.SdvcGainManager] 负责。
  */
 internal class SdvcCompensationTable {
 
@@ -69,7 +67,7 @@ internal class SdvcCompensationTable {
         /** 关闭：不补偿，补偿量恒为 0 dB。 */
         private val OFF_GAINS_DB = IntArray(MAX_BAND + 1)
 
-        /** 低档最大补偿 8 dB，60 km/h 约 3 dB（可察觉但不吵）。 */
+        /** 低档补偿曲线，200 km/h 处最大 8 dB。 */
         private val LOW_UP_DB: IntArray = intArrayOf(
             0, 0, 0, 0, 0, 0,              // 0 ~ 25
             1, 1, 1, 1, 1, 1,              // 30 ~ 55
@@ -93,19 +91,12 @@ internal class SdvcCompensationTable {
             7, 7, 7, 7,                    // 185 ~ 200
         )
 
-        /**
-         * 中档最大补偿 12 dB。
-         *
-         * 曲线在 60 km/h 处给出 6 dB —— 这是人耳「不用刻意听也能察觉到变响」的档位。
-         * 60 km/h 的路噪/风噪等响掩蔽约需 5~6 dB 才能突破，故把该点做成整段曲线的第一个台阶。
-         * 超过 60 km/h 后增长放缓，同时注意媒体总线（bus=8/16）硬件余量仅 600 mB（+6 dB），
-         * 更高车速的补偿量会被钳制在该余量内。
-         */
+        /** 中档补偿曲线，200 km/h 处最大 12 dB；媒体总线余量约 +6 dB，超出部分会被钳制。 */
         private val MEDIUM_UP_DB: IntArray = intArrayOf(
             0, 0, 0, 0,                    // 0 ~ 15
             1, 1, 1,                       // 20 ~ 30
             2, 2, 2,                       // 35 ~ 45
-            3, 4, 6,                       // 50 ~ 60   （55=4，60=6）
+            3, 4, 6,                       // 50 ~ 60
             6, 6, 6,                       // 65 ~ 75
             7, 7, 7,                       // 80 ~ 90
             8, 8, 8, 8,                    // 95 ~ 110
@@ -121,7 +112,7 @@ internal class SdvcCompensationTable {
             1, 1, 1,                       // 15 ~ 25
             2, 2, 2,                       // 30 ~ 40
             3, 3, 4,                       // 45 ~ 55
-            5, 5, 6,                       // 60 ~ 70   （60=5，65=5，70=6）
+            5, 5, 6,                       // 60 ~ 70
             6, 6, 7,                       // 75 ~ 85
             7, 7, 8, 8,                    // 90 ~ 105
             8, 8, 9, 9,                    // 110 ~ 125
@@ -131,7 +122,7 @@ internal class SdvcCompensationTable {
             12, 12, 12,                    // 190 ~ 200
         )
 
-        /** 高档最大补偿 18 dB，60 km/h 约 9 dB（明显偏响，接近主观响度翻倍）。 */
+        /** 高档补偿曲线，200 km/h 处最大 18 dB。 */
         private val HIGH_UP_DB: IntArray = intArrayOf(
             0, 0, 0, 0,                    // 0 ~ 15
             1, 2,                          // 20 ~ 25

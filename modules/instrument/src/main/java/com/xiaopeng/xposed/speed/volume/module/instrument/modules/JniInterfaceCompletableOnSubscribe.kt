@@ -30,13 +30,11 @@ import org.slf4j.LoggerFactory
 /**
  * 注入点：`com.xiaopeng.cluster.JniInterface#onCommonSpeed(int)`。
  *
- * 这是 native（CAN → JNI）把车速交给 Java 的唯一入口，入参就是仪表盘将要显示的数字：
- * `JniInterface.onCommonSpeed` → `ClusterManager.onSpeed` → `InstrumentViewModel.onSpeed`
- * → `CarSpeedView.setSpeedValue`，Java 侧没有任何单位运算，
- * 单位由资源 `res/values/strings.xml` 的 `car_speed_unit = km/h` 单独提供。
+ * 这是 native 把车速交给 Java 的唯一入口，入参即仪表盘将要显示的数字，Java 侧不做单位运算，
+ * 单位由资源 `car_speed_unit` 单独提供。
  *
- * 用途：与 CarService 侧 `CarPropertyServiceCompletableOnSubscribe:speed raw=` 按时间戳对齐，
- * 确认 `VCU_RAW_CAR_SPEED` 与真实车速的换算关系（1:1 还是 3.6:1），从而去掉单位上的推断。
+ * 用于与 CarService 侧的 `CarSpeedMonitorCompletableOnSubscribe:speed raw=` 按时间戳对齐，
+ * 校验 `VCU_RAW_CAR_SPEED` 与真实车速的换算关系。
  */
 internal object JniInterfaceCompletableOnSubscribe : CompletableOnSubscribe, KoinComponent {
 
@@ -47,7 +45,7 @@ internal object JniInterfaceCompletableOnSubscribe : CompletableOnSubscribe, Koi
     private var mHookHandle: XC_MethodHook.Unhook? = null
 
     /** 上次打印的仪表盘车速，按整 km/h 限频，避免 JNI 高频回调刷屏。 */
-    private var mLastLoggedKmh = Int.MIN_VALUE
+    private var mLastLoggedKmh: Int = Int.MIN_VALUE
 
     override fun subscribe(emitter: CompletableEmitter) {
         if (mHookHandle != null) {
@@ -55,16 +53,7 @@ internal object JniInterfaceCompletableOnSubscribe : CompletableOnSubscribe, Koi
             return
         }
 
-        // findAndHookMethod 在类或方法不存在时抛 NoSuchMethodError（属于 Error），故捕获 Throwable
-        val handle = try {
-            XposedHelpers.findAndHookMethod(CLASS_JNI_INTERFACE, mAppContext.classLoader, METHOD_ON_COMMON_SPEED, Int::class.java, mOnCommonSpeedHook)
-        } catch (e: Throwable) {
-            mLogger.error("JniInterfaceCompletableOnSubscribe:onCommonSpeed hook failed", e)
-            emitter.onError(e)
-            return
-        }
-
-        mHookHandle = handle
+        mHookHandle = XposedHelpers.findAndHookMethod("com.xiaopeng.cluster.JniInterface", mAppContext.classLoader, "onCommonSpeed", Int::class.java, mOnCommonSpeedHook)
         mLogger.info("JniInterfaceCompletableOnSubscribe:onCommonSpeed hooked")
         emitter.onComplete()
     }
@@ -72,7 +61,12 @@ internal object JniInterfaceCompletableOnSubscribe : CompletableOnSubscribe, Koi
     private val mOnCommonSpeedHook: XC_MethodHookSafe = object : XC_MethodHookSafe() {
 
         override fun beforeHookedMethodCatching(param: MethodHookParam) {
-            val kmh = param.args.getOrNull(0) as? Int ?: return
+            val kmh: Int? = param.args.getOrNull(0) as? Int
+            if (kmh == null) {
+                mLogger.info("JniInterfaceCompletableOnSubscribe:display kmh is null")
+                return
+            }
+
             if (kmh == mLastLoggedKmh) {
                 return
             }
@@ -80,9 +74,5 @@ internal object JniInterfaceCompletableOnSubscribe : CompletableOnSubscribe, Koi
             mLogger.info("JniInterfaceCompletableOnSubscribe:display kmh={}", kmh)
         }
     }
-
-    private const val CLASS_JNI_INTERFACE = "com.xiaopeng.cluster.JniInterface"
-
-    private const val METHOD_ON_COMMON_SPEED = "onCommonSpeed"
 
 }
