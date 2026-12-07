@@ -21,8 +21,6 @@ import android.database.ContentObserver
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
-import com.xiaopeng.xposed.speed.volume.module.service.managers.SdvcGainManager
-import com.xiaopeng.xposed.speed.volume.module.service.beans.SdvcCompensationLevel
 import io.reactivex.rxjava3.core.CompletableEmitter
 import io.reactivex.rxjava3.core.CompletableOnSubscribe
 import org.koin.core.component.KoinComponent
@@ -38,49 +36,24 @@ import org.slf4j.LoggerFactory
  * 避免与 Hook 回调并发访问设备基准表。
  */
 internal object SdvcLevelCompletableOnSubscribe : CompletableOnSubscribe, KoinComponent {
+    private const val KEY = "xplugin_sdvc_level"
 
     private val mLogger: Logger = LoggerFactory.getLogger(this.javaClass.simpleName)
 
     private val mAppContext: Context by inject()
-    private val mSdvcGainManager: SdvcGainManager by inject()
-
-    private var mLevelObserver: ContentObserver? = null
 
     override fun subscribe(emitter: CompletableEmitter) {
-        if (mLevelObserver != null) {
-            emitter.onComplete()
-            return
-        }
-
         val handler = Handler(Looper.getMainLooper())
         val observer = LevelContentObserver(handler)
         mAppContext.contentResolver.registerContentObserver(Settings.Global.getUriFor(KEY), false, observer)
-        mLevelObserver = observer
-
-        // 首次读取同样投递到主线程，保证与后续变更走同一线程，与增益重放串行
-        handler.post { applyLevel() }
         emitter.onComplete()
     }
 
     /** 监听档位变化，回调固定在主线程执行。 */
     private class LevelContentObserver(handler: Handler) : ContentObserver(handler) {
-
         override fun onChange(selfChange: Boolean) {
-            applyLevel()
         }
-
     }
 
-    /** 读取配置并下发档位；额外打印原始文本，区分「键不存在」与「键值恰为默认值」。 */
-    private fun applyLevel() {
-        val resolver = mAppContext.contentResolver
-        val rawText: String? = Settings.Global.getString(resolver, KEY)
-        val raw = Settings.Global.getInt(resolver, KEY, SdvcCompensationLevel.MEDIUM.raw)
-        val level = SdvcCompensationLevel.fromRaw(raw)
-        mSdvcGainManager.setLevel(level)
-        mLogger.info("SdvcLevelCompletableOnSubscribe:level={} raw={} setting={}", level.raw, raw, rawText ?: "<absent>")
-    }
-
-    private const val KEY = "xplugin_sdvc_level"
 
 }

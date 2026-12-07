@@ -16,6 +16,7 @@
 
 package com.xiaopeng.xposed.speed.volume.module.service.modules
 
+import android.car.media.ICarAudio
 import android.content.Context
 import android.media.AudioGain
 import com.xiaopeng.xposed.speed.volume.module.service.commons.XC_MethodHookSafe
@@ -58,57 +59,40 @@ internal object CarAudioServiceCompletableOnSubscribe : CompletableOnSubscribe, 
     private val mInitMethodHook: XC_MethodHookSafe = object : XC_MethodHookSafe() {
 
         override fun afterHookedMethodCatching(param: MethodHookParam) {
-            val carAudioService = param.thisObject
-            mRuntimeManager.carAudioService = carAudioService
-            dumpDevices(carAudioService)
-        }
-    }
+            val carAudioService = param.thisObject as ICarAudio.Stub
 
-    /**
-     * 枚举全部音区、音量组与音频设备，把增益范围写入 [IRuntimeManager]，
-     * 使 `setCurrentGain` 的高频回调无需反射查询上下限即可钳制。
-     *
-     * 余量（`max - base`）是关键指标：随速补偿只加不减，余量为 0 时补偿对该设备完全失效。
-     * 宿主保证音区、音量组与总线号均有效，故不做空值与存在性判断。
-     */
-    private fun dumpDevices(carAudioService: Any) {
-        val zones: Array<Any> = Reflect.on(carAudioService).get("mCarAudioZones")
-        var deviceCount = 0
+            val zones: Array<Any> = Reflect.on(carAudioService).get("mCarAudioZones")
 
-        for (zoneObject in zones) {
-            val groups: Array<Any> = Reflect.on(zoneObject).call("getVolumeGroups").get()
+            for (zoneObject in zones) {
+                val groups: Array<Any> = Reflect.on(zoneObject).call("getVolumeGroups").get()
 
-            for (groupObject in groups) {
-                val groupIndex: Int = Reflect.on(groupObject).call("getCurrentGainIndex").get()
-                val busNumbers: IntArray = Reflect.on(groupObject).call("getBusNumbers").get()
+                for (groupObject in groups) {
+                    val groupIndex: Int = Reflect.on(groupObject).call("getCurrentGainIndex").get()
+                    val busNumbers: IntArray = Reflect.on(groupObject).call("getBusNumbers").get()
 
-                for (busNumber in busNumbers) {
-                    val device: Any = Reflect.on(groupObject).call("getCarAudioDeviceInfoForBus", busNumber).get()
-                    val minGainMb: Int = Reflect.on(device).call("getMinGain").get()
-                    val maxGainMb: Int = Reflect.on(device).call("getMaxGain").get()
-                    val defaultGainMb: Int = Reflect.on(device).call("getDefaultGain").get()
-                    val audioGain: AudioGain = Reflect.on(device).call("getAudioGain").get()
-                    val stepMb: Int = audioGain.stepValue()
+                    for (busNumber in busNumbers) {
+                        val device: Reflect = Reflect.on(groupObject).call("getCarAudioDeviceInfoForBus", busNumber)
+                        val minGainMb: Int = device.call("getMinGain").get()
+                        val maxGainMb: Int = device.call("getMaxGain").get()
+                        val defaultGainMb: Int = device.call("getDefaultGain").get()
+                        val audioGain: AudioGain = device.call("getAudioGain").get()
+                        val stepMb: Int = audioGain.stepValue()
 
-                    // 基准由音量组当前索引反推，不读设备当前增益，避免把已叠加的偏移算进基准
-                    val baseGainMb = minGainMb + stepMb * groupIndex
-                    val headroomMb = maxGainMb - baseGainMb
+                        val baseGainMb = minGainMb + stepMb * groupIndex
+                        val headroomMb = maxGainMb - baseGainMb
 
-                    mLogger.info(
-                        "CarAudioServiceCompletableOnSubscribe:device bus={} min={} max={} default={} step={} groupIndex={} base={} headroom={}",
-                        busNumber, minGainMb, maxGainMb, defaultGainMb, stepMb, groupIndex, baseGainMb, headroomMb,
-                    )
-                    if (headroomMb <= 0) {
-                        mLogger.warn("CarAudioServiceCompletableOnSubscribe:no headroom bus={} base={} max={}", busNumber, baseGainMb, maxGainMb)
+                        mLogger.info(
+                            "CarAudioServiceCompletableOnSubscribe:device bus={} min={} max={} default={} step={} groupIndex={} base={} headroom={}",
+                            busNumber, minGainMb, maxGainMb, defaultGainMb, stepMb, groupIndex, baseGainMb, headroomMb,
+                        )
+                        if (headroomMb <= 0) {
+                            mLogger.warn("CarAudioServiceCompletableOnSubscribe:no headroom bus={} base={} max={}", busNumber, baseGainMb, maxGainMb)
+                        }
                     }
-
-                    mRuntimeManager.recordGainInfo(device, busNumber, minGainMb, maxGainMb, baseGainMb)
-                    deviceCount++
                 }
+
             }
         }
-
-        mLogger.info("CarAudioServiceCompletableOnSubscribe:devices enumerated count={} offsetMb={}", deviceCount, mRuntimeManager.currentOffsetMb)
     }
 
 }

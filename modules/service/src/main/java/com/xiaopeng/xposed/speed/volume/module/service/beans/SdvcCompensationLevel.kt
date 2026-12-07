@@ -23,22 +23,16 @@ package com.xiaopeng.xposed.speed.volume.module.service.beans
  */
 internal enum class SdvcCompensationLevel(val raw: Int) {
 
-    OFF(0),
-    LOW(1),
-    MEDIUM(2),
-    HIGH(3),
-    ;
+    OFF(raw = 0),
+    LOW(raw = 1),
+    MEDIUM(raw = 2),
+    HIGH(raw = 3);
 
     companion object {
 
-        /** 非法值统一回落到 [MEDIUM]，避免脏配置导致功能静默失效。 */
         fun fromRaw(raw: Int): SdvcCompensationLevel {
-            for (level in entries) {
-                if (level.raw == raw) {
-                    return level
-                }
-            }
-            return MEDIUM
+            return SdvcCompensationLevel.entries.firstOrNull { it.raw == raw }
+                   ?: MEDIUM
         }
 
     }

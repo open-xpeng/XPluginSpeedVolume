@@ -17,7 +17,6 @@
 package com.xiaopeng.xposed.speed.volume.module.service.modules
 
 import android.content.Context
-import com.xiaopeng.xposed.speed.volume.module.service.beans.DeviceGainInfo
 import com.xiaopeng.xposed.speed.volume.module.service.commons.XC_MethodHookSafe
 import com.xiaopeng.xposed.speed.volume.module.service.managers.IRuntimeManager
 import de.robv.android.xposed.XC_MethodHook
@@ -65,53 +64,9 @@ internal object CarAudioDeviceInfoCompletableOnSubscribe : CompletableOnSubscrib
         override fun beforeHookedMethodCatching(param: MethodHookParam) {
             val device = param.thisObject
             val baseMb = param.args[0] as Int
-            val info = mRuntimeManager.recordBaseGain(device, baseMb)
-
-            val offsetMb = mRuntimeManager.currentOffsetMb
-            if (offsetMb == 0) {
-                return
-            }
-
-            val requestedMb = baseMb + offsetMb
-            // 范围未就绪时直接放行请求值，否则 coerceIn 会把增益拍到边界上而静音
-            val appliedMb = if (info.rangeKnown) {
-                requestedMb.coerceIn(info.minGainMb, info.maxGainMb)
-            } else {
-                logUnknownRange(info)
-                requestedMb
-            }
-            param.args[0] = appliedMb
-
-            logClamp(info, requestedMb, appliedMb)
+            mLogger.debug("CarAudioDeviceInfoCompletableOnSubscribe:beforeHookedMethodCatching: device={}, baseMb={}", device, baseMb)
         }
     }
 
-    /** 仅在越界且请求值变化时打印；未被钳制时复位标记，使下次重新越界仍能被记录。 */
-    private fun logClamp(info: DeviceGainInfo, requestedMb: Int, appliedMb: Int) {
-        if (appliedMb == requestedMb) {
-            info.lastClampedRequestMb = DeviceGainInfo.NO_CLAMP
-            return
-        }
-        if (info.lastClampedRequestMb == requestedMb) {
-            return
-        }
-        info.lastClampedRequestMb = requestedMb
-
-        mLogger.warn(
-            "CarAudioDeviceInfoCompletableOnSubscribe:clamp bus={} requested={} applied={} range=[{}, {}]",
-            info.busNumber, requestedMb, appliedMb, info.minGainMb, info.maxGainMb,
-        )
-    }
-
-    /** 增益范围未就绪时放行补偿，并按总线号限频告警一次。 */
-    private fun logUnknownRange(info: DeviceGainInfo) {
-        if (!mRuntimeManager.markRangeUnknownLogged(info.busNumber)) {
-            return
-        }
-        mLogger.warn(
-            "CarAudioDeviceInfoCompletableOnSubscribe:range unknown bus={} skip clamp, offsetMb={}",
-            info.busNumber, mRuntimeManager.currentOffsetMb,
-        )
-    }
 
 }

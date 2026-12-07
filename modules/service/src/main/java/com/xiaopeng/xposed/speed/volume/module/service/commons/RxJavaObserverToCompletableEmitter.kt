@@ -14,20 +14,17 @@
  * limitations under the License.
  */
 
-package com.xiaopeng.xposed.speed.volume.module.service.modules
+package com.xiaopeng.xposed.speed.volume.module.service.commons
 
 import io.reactivex.rxjava3.core.CompletableEmitter
-import io.reactivex.rxjava3.core.CompletableOnSubscribe
+import io.reactivex.rxjava3.observers.DisposableCompletableObserver
 
-/**
- * 模拟车速入口，由 `Settings.Global` 的 `debug_xplugin_sdvc_speed_kmh` 驱动，
- * 便于不跑实车也能验证补偿：`adb shell settings put global debug_xplugin_sdvc_speed_kmh 60`，
- * `delete` 该键即关闭入口。
- *
- * `src/debug` 提供真实实现，`src/release` 为空实现，R8 会连同调用点一并消除。
- */
-internal interface CarSpeedSimulateCompletableOnSubscribe : CompletableOnSubscribe {
+internal class RxJavaObserverToCompletableEmitter(private val mEmitter: CompletableEmitter) : DisposableCompletableObserver() {
+    override fun onComplete() {
+        mEmitter.onComplete()
+    }
 
-    override fun subscribe(emitter: CompletableEmitter)
-
+    override fun onError(e: Throwable) {
+        mEmitter.onError(e)
+    }
 }

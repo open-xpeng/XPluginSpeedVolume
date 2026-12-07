@@ -16,19 +16,21 @@
 
 package com.xiaopeng.xposed.speed.volume.module.service
 
+import com.xiaopeng.xposed.speed.volume.module.service.commons.RxJavaObserverToCompletableEmitter
 import com.xiaopeng.xposed.speed.volume.module.service.managers.IRuntimeManager
-import com.xiaopeng.xposed.speed.volume.module.service.managers.SdvcGainManager
+import com.xiaopeng.xposed.speed.volume.module.service.managers.ISdvcGainManager
 import com.xiaopeng.xposed.speed.volume.module.service.managers.impls.ImplRuntimeManager
+import com.xiaopeng.xposed.speed.volume.module.service.managers.impls.ImplSdvcGainManager
 import com.xiaopeng.xposed.speed.volume.module.service.modules.CarAudioDeviceInfoCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.module.service.modules.CarAudioServiceCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.module.service.modules.CarSpeedMonitorCompletableOnSubscribe
-import com.xiaopeng.xposed.speed.volume.module.service.modules.CarSpeedSimulateCompletableOnSubscribeImpl
+import com.xiaopeng.xposed.speed.volume.module.service.modules.CarSpeedSimulateCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.module.service.modules.SdvcLevelCompletableOnSubscribe
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.CompletableEmitter
 import io.reactivex.rxjava3.core.CompletableOnSubscribe
-import io.reactivex.rxjava3.observers.DisposableCompletableObserver
 import org.koin.core.component.KoinComponent
+import org.koin.core.component.get
 import org.koin.core.context.loadKoinModules
 import org.koin.core.module.Module
 import org.koin.dsl.module
@@ -49,30 +51,22 @@ object CarServiceApplicationOnCreateCompletableOnSubscribe : CompletableOnSubscr
             Completable.create(CarAudioDeviceInfoCompletableOnSubscribe),
             Completable.create(CarAudioServiceCompletableOnSubscribe),
             Completable.create(CarSpeedMonitorCompletableOnSubscribe),
-            Completable.create(CarSpeedSimulateCompletableOnSubscribeImpl),
+            Completable.create(CarSpeedSimulateCompletableOnSubscribe),
             Completable.create(SdvcLevelCompletableOnSubscribe),
+            Completable.create(get<ISdvcGainManager>().init()),
         )
 
         Completable.complete()
             .andThen(Completable.mergeArrayDelayError(*modules))
-            .subscribe(ObserverToCompletableEmitter(mEmitter = emitter))
+            .subscribe(RxJavaObserverToCompletableEmitter(mEmitter = emitter))
     }
 
     private val mKoinModule: Module = module {
         // @formatter:off
-        single<IRuntimeManager> { ImplRuntimeManager() }
-        single { SdvcGainManager(get()) }
+        single<IRuntimeManager > { ImplRuntimeManager () }
+        single<ISdvcGainManager> { ImplSdvcGainManager() }
         // @formatter:on
     }
 
-    private class ObserverToCompletableEmitter(private val mEmitter: CompletableEmitter) : DisposableCompletableObserver() {
-        override fun onComplete() {
-            mEmitter.onComplete()
-        }
-
-        override fun onError(e: Throwable) {
-            mEmitter.onError(e)
-        }
-    }
 
 }
