@@ -47,6 +47,7 @@ internal object SdvcLevelMonitorCompletableOnSubscribe : CompletableOnSubscribe,
     override fun subscribe(emitter: CompletableEmitter) {
         val observer = LevelContentObserver(mHandler)
         mAppContext.contentResolver.registerContentObserver(Settings.Global.getUriFor(KEY), false, observer)
+        observer.onChange(true)
         emitter.onComplete()
     }
 

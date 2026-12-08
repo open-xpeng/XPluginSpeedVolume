@@ -45,6 +45,13 @@ internal object SdvcGainManagerSpeedChanged : (GuavaEventSpeedValue) -> Unit, Ko
      */
     private var mCompensationLevel: SdvcCompensationLevel = SdvcCompensationLevel.OFF
 
+    /**
+     * 最近一次车速变化的方向，true 表示加速，false 表示减速。
+     *
+     * 分带未变时没有方向可言（例如只切换补偿档位），此处沿用上一次的方向，
+     */
+    private var mSpeedRising: Boolean = true
+
     @WorkerThread
     override fun invoke(speed: GuavaEventSpeedValue) {
         try {
@@ -96,13 +103,17 @@ internal object SdvcGainManagerSpeedChanged : (GuavaEventSpeedValue) -> Unit, Ko
             SdvcCompensationLevel.HIGH   -> nextConfig.high
         }
 
-        val rising: Boolean = nowBand > mCompensationBand
-        val value: Int = when (rising) {
+        when {
+            nowBand > mCompensationBand -> mSpeedRising = true
+            nowBand < mCompensationBand -> mSpeedRising = false
+        }
+
+        val value: Int = when (mSpeedRising) {
             true  -> item.up
             false -> item.down
         }
         mLogger.debug("SdvcGainManagerSpeedChanged:invokeWithLocked: item={}", item)
-        mLogger.debug("SdvcGainManagerSpeedChanged:invokeWithLocked: rising={}, value={}", rising, value)
+        mLogger.debug("SdvcGainManagerSpeedChanged:invokeWithLocked: speedRising={}, value={}", mSpeedRising, value)
 
         // 表内单位为 dB，系统增益单位为毫贝（1 dB = 100 mB）
         val offsetMb: Int = value * 100
