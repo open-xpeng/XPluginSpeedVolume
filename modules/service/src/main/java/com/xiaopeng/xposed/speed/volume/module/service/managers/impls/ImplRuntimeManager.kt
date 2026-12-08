@@ -21,10 +21,11 @@ import android.content.Context
 import com.google.common.eventbus.EventBus
 import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSdvcLevel
 import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSpeedValue
-import com.xiaopeng.xposed.speed.volume.module.service.beans.SdvcCompensationLevel
 import com.xiaopeng.xposed.speed.volume.module.service.managers.IRuntimeManager
+import org.joor.Reflect
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import java.util.concurrent.CopyOnWriteArrayList
 
 internal class ImplRuntimeManager : IRuntimeManager, KoinComponent {
 
@@ -37,6 +38,11 @@ internal class ImplRuntimeManager : IRuntimeManager, KoinComponent {
     override val speedRecordList: Collection<GuavaEventSpeedValue> = mSpeedValueDelegate.record
 
     override var level: GuavaEventSdvcLevel by GuavaEventSdvcLevel.Delegate(mEventBus = mGuavaEventBus)
+
+    @Volatile
+    override var gainOffsetMb: Int = 0
+
+    override val audioVolumeGroups: MutableList<Reflect> = CopyOnWriteArrayList()
 
     override val car: Car by lazy {
         Car.createCar(mAppContext)

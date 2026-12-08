@@ -69,7 +69,7 @@ internal object CarSpeedMonitorCompletableOnSubscribe : CompletableOnSubscribe, 
         }
 
         override fun onErrorEvent(propertyId: Int, zone: Int) {
-            mLogger.warn("CarSpeedMonitorCompletableOnSubscribe:onErrorEvent propertyId={} zone={}", propertyId, zone)
+            mLogger.error("CarSpeedMonitorCompletableOnSubscribe:onErrorEvent propertyId={} zone={}", propertyId, zone)
         }
     }
 

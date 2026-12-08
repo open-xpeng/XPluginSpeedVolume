@@ -33,8 +33,6 @@ import org.slf4j.LoggerFactory
 
 /**
  * 缓存 `CarAudioService` 实例，并在其 `init()` 之后枚举各音量组与设备的增益范围。
- *
- * `init()` 内会为每个 zone 调用 `synchronizeCurrentGainIndex()`，届时设备基准缓存已就绪。
  */
 internal object CarAudioServiceCompletableOnSubscribe : CompletableOnSubscribe, KoinComponent {
 
@@ -63,15 +61,20 @@ internal object CarAudioServiceCompletableOnSubscribe : CompletableOnSubscribe, 
 
             val zones: Array<Any> = Reflect.on(carAudioService).get("mCarAudioZones")
 
+            mRuntimeManager.audioVolumeGroups.clear()
+
             for (zoneObject in zones) {
                 val groups: Array<Any> = Reflect.on(zoneObject).call("getVolumeGroups").get()
 
                 for (groupObject in groups) {
-                    val groupIndex: Int = Reflect.on(groupObject).call("getCurrentGainIndex").get()
-                    val busNumbers: IntArray = Reflect.on(groupObject).call("getBusNumbers").get()
+                    val groupReflect: Reflect = Reflect.on(groupObject)
+                    mRuntimeManager.audioVolumeGroups.add(groupReflect)
+
+                    val groupIndex: Int = groupReflect.call("getCurrentGainIndex").get()
+                    val busNumbers: IntArray = groupReflect.call("getBusNumbers").get()
 
                     for (busNumber in busNumbers) {
-                        val device: Reflect = Reflect.on(groupObject).call("getCarAudioDeviceInfoForBus", busNumber)
+                        val device: Reflect = groupReflect.call("getCarAudioDeviceInfoForBus", busNumber)
                         val minGainMb: Int = device.call("getMinGain").get()
                         val maxGainMb: Int = device.call("getMaxGain").get()
                         val defaultGainMb: Int = device.call("getDefaultGain").get()
@@ -84,6 +87,8 @@ internal object CarAudioServiceCompletableOnSubscribe : CompletableOnSubscribe, 
                 }
 
             }
+
+            mLogger.info("CarAudioServiceCompletableOnSubscribe:CarAudioService:init audioVolumeGroups={}", mRuntimeManager.audioVolumeGroups.size)
         }
 
     }

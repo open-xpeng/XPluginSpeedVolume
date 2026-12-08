@@ -23,6 +23,7 @@ import de.robv.android.xposed.XC_MethodHook
 import de.robv.android.xposed.XposedHelpers
 import io.reactivex.rxjava3.core.CompletableEmitter
 import io.reactivex.rxjava3.core.CompletableOnSubscribe
+import org.joor.Reflect
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 import org.slf4j.Logger
@@ -56,7 +57,21 @@ internal object CarAudioDeviceInfoCompletableOnSubscribe : CompletableOnSubscrib
         override fun beforeHookedMethodCatching(param: MethodHookParam) {
             val device = param.thisObject
             val baseMb = param.args[0] as Int
-            mLogger.debug("CarAudioDeviceInfoCompletableOnSubscribe:beforeHookedMethodCatching: device={}, baseMb={}", device, baseMb)
+
+            // 系统给出的原增益不做改动，只在其上叠加随速补偿量
+            val offsetMb: Int = mRuntimeManager.gainOffsetMb
+            if (offsetMb == 0) {
+                mLogger.trace("CarAudioDeviceInfoCompletableOnSubscribe:beforeHookedMethodCatching: device={}, baseMb={}", device, baseMb)
+                return
+            }
+
+            // 系统可能因为静音或保护把增益压到极限值，叠加后必须夹回合法区间
+            val minGainMb: Int = Reflect.on(device).call("getMinGain").get()
+            val maxGainMb: Int = Reflect.on(device).call("getMaxGain").get()
+            val targetMb: Int = (baseMb + offsetMb).coerceIn(minGainMb, maxGainMb)
+
+            param.args[0] = targetMb
+            mLogger.debug("CarAudioDeviceInfoCompletableOnSubscribe:beforeHookedMethodCatching: device={}, baseMb={}, offsetMb={}, targetMb={}", device, baseMb, offsetMb, targetMb)
         }
 
     }

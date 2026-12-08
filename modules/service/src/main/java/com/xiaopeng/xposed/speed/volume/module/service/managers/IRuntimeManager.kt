@@ -19,6 +19,7 @@ package com.xiaopeng.xposed.speed.volume.module.service.managers
 import android.car.Car
 import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSdvcLevel
 import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSpeedValue
+import org.joor.Reflect
 
 /**
  * 进程内共享运行时状态。
@@ -35,6 +36,16 @@ internal interface IRuntimeManager {
      * 当前补偿档位
      */
     var level: GuavaEventSdvcLevel
+
+    /**
+     * 当前随速补偿量，单位毫贝（mB）
+     */
+    var gainOffsetMb: Int
+
+    /**
+     * 当前车内所有音量分组
+     */
+    val audioVolumeGroups: MutableList<Reflect>
 
     val car: Car
 

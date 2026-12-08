@@ -4,7 +4,7 @@ import de.robv.android.xposed.XC_MethodHook
 import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
-internal open class XC_MethodHookSafe: XC_MethodHook() {
+internal open class XC_MethodHookSafe : XC_MethodHook() {
 
     private val mLogger: Logger = LoggerFactory.getLogger(this.javaClass.simpleName)
 

@@ -19,11 +19,10 @@ package com.xiaopeng.xposed.speed.volume.module.service.managers.impls
 import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSdvcLevel
 import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSpeedValue
 import com.xiaopeng.xposed.speed.volume.module.service.managers.ISdvcGainManager
-import com.xiaopeng.xposed.speed.volume.module.service.managers.impls.sdvc.SdvcGainManagerSpeedChanged
 import com.xiaopeng.xposed.speed.volume.module.service.managers.impls.sdvc.SdvcGainManagerInit
 import com.xiaopeng.xposed.speed.volume.module.service.managers.impls.sdvc.SdvcGainManagerLevelChanged
+import com.xiaopeng.xposed.speed.volume.module.service.managers.impls.sdvc.SdvcGainManagerSpeedChanged
 import io.reactivex.rxjava3.core.CompletableOnSubscribe
-import kotlinx.coroutines.sync.Mutex
 import java.util.concurrent.locks.ReentrantLock
 
 internal class ImplSdvcGainManager : ISdvcGainManager {
