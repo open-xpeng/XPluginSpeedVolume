@@ -58,7 +58,7 @@ common-xposed    = 'de.robv.android.xposed:api:82'                              
 common-framework = 'com.rover12421.android.hide:framework:10.0.0_r2'            # https://github.com/rover12421/AndroidHideApi | https://mvnrepository.com/artifact/com.rover12421.android.hide/framework
 common-io        = 'commons-io:commons-io:2.4'
 common-junit     = 'junit:junit:4.13.2'
-common-dexkit    = 'org.luckypray:dexkit:2.3.0'
+common-dexkit    = 'org.luckypray:dexkit:2.3.1'
 
 #
 # jetbrains

@@ -18,8 +18,8 @@ pluginManagement {
     repositories {
         mavenLocal()
         maven { setUrl("https://maven.aliyun.com/repository/google") }
-        maven { setUrl("https://maven.aliyun.com/repository/gradle-plugin") }
         maven { setUrl("https://maven.aliyun.com/repository/central") }
+        maven { setUrl("https://maven.aliyun.com/repository/gradle-plugin") }
         maven { setUrl("https://mirrors.huaweicloud.com/repository/maven/") }
         google()
         mavenCentral()
