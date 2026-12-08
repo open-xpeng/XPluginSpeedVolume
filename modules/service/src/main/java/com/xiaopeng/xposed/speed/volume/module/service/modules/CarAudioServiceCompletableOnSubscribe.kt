@@ -78,21 +78,15 @@ internal object CarAudioServiceCompletableOnSubscribe : CompletableOnSubscribe, 
                         val audioGain: AudioGain = device.call("getAudioGain").get()
                         val stepMb: Int = audioGain.stepValue()
 
-                        val baseGainMb = minGainMb + stepMb * groupIndex
-                        val headroomMb = maxGainMb - baseGainMb
-
-                        mLogger.info(
-                            "CarAudioServiceCompletableOnSubscribe:device bus={} min={} max={} default={} step={} groupIndex={} base={} headroom={}",
-                            busNumber, minGainMb, maxGainMb, defaultGainMb, stepMb, groupIndex, baseGainMb, headroomMb,
-                        )
-                        if (headroomMb <= 0) {
-                            mLogger.warn("CarAudioServiceCompletableOnSubscribe:no headroom bus={} base={} max={}", busNumber, baseGainMb, maxGainMb)
-                        }
+                        mLogger.debug("CarAudioServiceCompletableOnSubscribe:CarAudioService:init busNumber={}, stepMb={}, index={}", busNumber, stepMb, groupIndex)
+                        mLogger.debug("CarAudioServiceCompletableOnSubscribe:CarAudioService:init busNumber={}, minGainMb={}, maxGainMb={}, defaultGainMb={}", busNumber, minGainMb, maxGainMb, defaultGainMb)
                     }
                 }
 
             }
         }
+
     }
+
 
 }

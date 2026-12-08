@@ -17,13 +17,11 @@
 package com.xiaopeng.xposed.speed.volume.module.service.managers
 
 import android.car.Car
+import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSdvcLevel
 import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSpeedValue
-import com.xiaopeng.xposed.speed.volume.module.service.beans.SdvcCompensationLevel
 
 /**
  * 进程内共享运行时状态。
- *
- * 仅承载状态，不包含决策逻辑，以 Koin 单例形式提供给 Hook 与 Manager。
  */
 internal interface IRuntimeManager {
 
@@ -36,7 +34,7 @@ internal interface IRuntimeManager {
     /**
      * 当前补偿档位
      */
-    var level: SdvcCompensationLevel
+    var level: GuavaEventSdvcLevel
 
     val car: Car
 

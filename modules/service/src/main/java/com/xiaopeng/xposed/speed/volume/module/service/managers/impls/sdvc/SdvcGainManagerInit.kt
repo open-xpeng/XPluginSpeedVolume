@@ -18,6 +18,7 @@ package com.xiaopeng.xposed.speed.volume.module.service.managers.impls.sdvc
 
 import com.google.common.eventbus.EventBus
 import com.google.common.eventbus.Subscribe
+import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSdvcLevel
 import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSpeedValue
 import com.xiaopeng.xposed.speed.volume.module.service.commons.RxJavaObserverToCompletableEmitter
 import com.xiaopeng.xposed.speed.volume.module.service.managers.ISdvcGainManager
@@ -45,6 +46,7 @@ internal class SdvcGainManagerInit : CompletableOnSubscribe, KoinComponent {
 
         override fun subscribe(emitter: CompletableEmitter) {
             mGuavaEventBus.register(this)
+            emitter.onComplete()
         }
 
         override fun close() {
@@ -55,6 +57,12 @@ internal class SdvcGainManagerInit : CompletableOnSubscribe, KoinComponent {
         @Suppress("unused")
         fun onSpeedValueChanged(speed: GuavaEventSpeedValue) {
             mSdvcGainManager.onSpeedChanged(value = speed)
+        }
+
+        @Subscribe
+        @Suppress("unused")
+        fun onSpeedValueChanged(level: GuavaEventSdvcLevel) {
+            mSdvcGainManager.onLevelChanged(value = level)
         }
     }
 

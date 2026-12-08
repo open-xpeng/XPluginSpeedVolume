@@ -25,7 +25,7 @@ import com.xiaopeng.xposed.speed.volume.module.service.modules.CarAudioDeviceInf
 import com.xiaopeng.xposed.speed.volume.module.service.modules.CarAudioServiceCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.module.service.modules.CarSpeedMonitorCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.module.service.modules.CarSpeedSimulateCompletableOnSubscribe
-import com.xiaopeng.xposed.speed.volume.module.service.modules.SdvcLevelCompletableOnSubscribe
+import com.xiaopeng.xposed.speed.volume.module.service.modules.SdvcLevelMonitorCompletableOnSubscribe
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.CompletableEmitter
 import io.reactivex.rxjava3.core.CompletableOnSubscribe
@@ -52,7 +52,7 @@ object CarServiceApplicationOnCreateCompletableOnSubscribe : CompletableOnSubscr
             Completable.create(CarAudioServiceCompletableOnSubscribe),
             Completable.create(CarSpeedMonitorCompletableOnSubscribe),
             Completable.create(CarSpeedSimulateCompletableOnSubscribe),
-            Completable.create(SdvcLevelCompletableOnSubscribe),
+            Completable.create(SdvcLevelMonitorCompletableOnSubscribe),
             Completable.create(get<ISdvcGainManager>().init()),
         )
 

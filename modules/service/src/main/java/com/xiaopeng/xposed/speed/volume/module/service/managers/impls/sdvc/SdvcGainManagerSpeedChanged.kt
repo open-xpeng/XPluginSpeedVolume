@@ -21,13 +21,17 @@ import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSpeedValu
 import com.xiaopeng.xposed.speed.volume.module.service.beans.SdvcCompensationLevel
 import com.xiaopeng.xposed.speed.volume.module.service.beans.SdvcCompensationTable
 import com.xiaopeng.xposed.speed.volume.module.service.managers.IRuntimeManager
+import com.xiaopeng.xposed.speed.volume.module.service.managers.ISdvcGainManager
+import kotlinx.coroutines.sync.withLock
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
+import kotlin.concurrent.withLock
 import kotlin.math.roundToInt
 
-internal object SdvcGainManagerChanged : (GuavaEventSpeedValue) -> Unit, KoinComponent {
+internal object SdvcGainManagerSpeedChanged : (GuavaEventSpeedValue) -> Unit, KoinComponent {
 
     private val mRuntimeManager: IRuntimeManager by inject()
+    private val mSdvcGainManager: ISdvcGainManager by inject()
 
     private val mLogger: org.slf4j.Logger = org.slf4j.LoggerFactory.getLogger(this.javaClass.simpleName)
 
@@ -35,18 +39,25 @@ internal object SdvcGainManagerChanged : (GuavaEventSpeedValue) -> Unit, KoinCom
 
     @WorkerThread
     override fun invoke(speed: GuavaEventSpeedValue) {
-        if (mRuntimeManager.level == SdvcCompensationLevel.OFF) {
+        mSdvcGainManager.lock.withLock {
+            invokeWithLocked(speed = speed)
+        }
+    }
+
+    @WorkerThread
+    private fun invokeWithLocked(speed: GuavaEventSpeedValue) {
+        if (mRuntimeManager.level.value == SdvcCompensationLevel.OFF) {
             return
         }
 
-        val nowBand: Int = speed.value.roundToInt() % 5
+        val nowBand: Int = ((speed.value.coerceAtLeast(minimumValue = 0f).roundToInt() / 5) * 5).coerceIn(0, 200)
         mLogger.debug("SdvcGainManagerChanged:invoke: nowBand={}, mLastConfig={}", nowBand, mLastConfig.key)
         if (nowBand == mLastConfig.key) {
             return
         }
         val nextConfig: SdvcCompensationTable.Config = SdvcCompensationTable.config[nowBand]
                                                        ?: SdvcCompensationTable.config.getValue(key = 0)
-        val item: SdvcCompensationTable.Item = when (mRuntimeManager.level) {
+        val item: SdvcCompensationTable.Item = when (mRuntimeManager.level.value) {
             SdvcCompensationLevel.OFF    -> throw IllegalStateException()
             SdvcCompensationLevel.LOW    -> nextConfig.low
             SdvcCompensationLevel.MEDIUM -> nextConfig.medium
@@ -58,36 +69,11 @@ internal object SdvcGainManagerChanged : (GuavaEventSpeedValue) -> Unit, KoinCom
             true  -> item.up
             false -> item.down
         }
+        mLogger.debug("SdvcGainManagerChanged:invokeWithLocked: item={}", item)
+        mLogger.debug("SdvcGainManagerChanged:invokeWithLocked: rising={}, value={}", rising, value)
 
-        // 表格单位为 dB，运行时统一按毫贝写入
-        val offsetMb: Int = value * DB_TO_MB
-        mLastConfig = SdvcCompensationTable.config.entries.firstOrNull { it.key == nowBand }
-                      ?: SdvcCompensationTable.config.entries.first()
-        mLogger.info(
-            "SdvcGainManagerChanged:apply speed={} band={} rising={} offsetMb={} level={}",
-            speed.value, nowBand, rising, offsetMb, mRuntimeManager.level.raw,
-        )
-
-//        val entries: List<Map.Entry<Any, DeviceGainInfo>> = mRuntimeManager.baseGainEntries()
-//        if (entries.isEmpty()) {
-//            mLogger.warn("SdvcGainManagerChanged:replay skipped, no device recorded offsetMb={}", offsetMb)
-//            return
-//        }
-//
-//        for ((key, value) in entries) {
-//            Reflect.on(key).call("setCurrentGain", value.baseGainMb)
-//        }
-//
-//        mLogger.info("SdvcGainManagerChanged:replay devices={} offsetMb={}", entries.size, offsetMb)
-//
-//        val unknownRangeCount: Int = entries.count { it.value.busNumber == DeviceGainInfo.BUS_UNKNOWN }
-//        if (unknownRangeCount > 0) {
-//            mLogger.warn("SdvcGainManagerChanged:replay devices without gain range count={} offsetMb={}", unknownRangeCount, offsetMb)
-//        }
+        // 设置增益
 
     }
-
-    /** 表格单位（dB）到运行时单位（毫贝）的换算系数。 */
-    private const val DB_TO_MB: Int = 100
 
 }

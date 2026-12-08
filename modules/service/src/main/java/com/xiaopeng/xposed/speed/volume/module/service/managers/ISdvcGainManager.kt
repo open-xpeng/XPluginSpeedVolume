@@ -16,13 +16,21 @@
 
 package com.xiaopeng.xposed.speed.volume.module.service.managers
 
+import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSdvcLevel
 import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSpeedValue
 import io.reactivex.rxjava3.core.CompletableOnSubscribe
+import kotlinx.coroutines.sync.Mutex
+import java.util.concurrent.locks.Lock
+import java.util.concurrent.locks.ReentrantLock
 
 internal interface ISdvcGainManager {
+
+    val lock: ReentrantLock
 
     fun init(): CompletableOnSubscribe
 
     fun onSpeedChanged(value: GuavaEventSpeedValue)
+
+    fun onLevelChanged(value: GuavaEventSdvcLevel)
 
 }

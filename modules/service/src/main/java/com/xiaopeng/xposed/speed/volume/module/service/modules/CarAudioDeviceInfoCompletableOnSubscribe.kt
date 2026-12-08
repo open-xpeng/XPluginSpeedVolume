@@ -29,15 +29,7 @@ import org.slf4j.Logger
 import org.slf4j.LoggerFactory
 
 /**
- * 注入点：`com.android.car.audio.CarAudioDeviceInfo#setCurrentGain(int)`。
  *
- * 该方法是 AAOS 音量链路上唯一的硬件增益出口，入参为毫贝基准值。
- * 回调记录入参作为用户音量基准，并把入参替换为「基准 + 当前偏移」，钳制在设备增益范围内。
- *
- * 钳制仅在增益范围就绪后执行：`CarAudioService#init` 之前宿主就会调用一次 `setCurrentGain`，
- * 此时范围未知，若仍钳制会把增益拍到默认边界上而静音。
- *
- * 回调高频执行，内部不做反射与对象分配，仅访问已缓存的 [DeviceGainInfo] 字段。
  */
 internal object CarAudioDeviceInfoCompletableOnSubscribe : CompletableOnSubscribe, KoinComponent {
 
@@ -66,6 +58,7 @@ internal object CarAudioDeviceInfoCompletableOnSubscribe : CompletableOnSubscrib
             val baseMb = param.args[0] as Int
             mLogger.debug("CarAudioDeviceInfoCompletableOnSubscribe:beforeHookedMethodCatching: device={}, baseMb={}", device, baseMb)
         }
+
     }
 
 

@@ -19,6 +19,7 @@ package com.xiaopeng.xposed.speed.volume.module.service.managers.impls
 import android.car.Car
 import android.content.Context
 import com.google.common.eventbus.EventBus
+import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSdvcLevel
 import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSpeedValue
 import com.xiaopeng.xposed.speed.volume.module.service.beans.SdvcCompensationLevel
 import com.xiaopeng.xposed.speed.volume.module.service.managers.IRuntimeManager
@@ -35,8 +36,7 @@ internal class ImplRuntimeManager : IRuntimeManager, KoinComponent {
     override var speed: GuavaEventSpeedValue by mSpeedValueDelegate
     override val speedRecordList: Collection<GuavaEventSpeedValue> = mSpeedValueDelegate.record
 
-    @Volatile
-    override var level: SdvcCompensationLevel = SdvcCompensationLevel.MEDIUM
+    override var level: GuavaEventSdvcLevel by GuavaEventSdvcLevel.Delegate(mEventBus = mGuavaEventBus)
 
     override val car: Car by lazy {
         Car.createCar(mAppContext)
