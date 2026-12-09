@@ -36,7 +36,7 @@ import kotlin.io.encoding.Base64
 object AllatoriStringEncryptionModule {
 
     private val mHashKeyValue: Long by lazy {
-        "com.tencent.mm".hashCode().toUInt().toLong()
+        "com.xiaopeng.xposed.speed.volume".hashCode().toUInt().toLong()
     }
 
     /**

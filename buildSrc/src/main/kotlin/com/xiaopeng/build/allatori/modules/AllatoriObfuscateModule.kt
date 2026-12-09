@@ -22,6 +22,7 @@ import com.xiaopeng.build.allatori.managers.IAllatoriObfuscateManager
 import com.xiaopeng.build.allatori.managers.impls.ImplAllatoriClasspathManager
 import com.xiaopeng.build.allatori.managers.impls.ImplAllatoriConfigManager
 import com.xiaopeng.build.allatori.managers.impls.ImplAllatoriObfuscateManager
+import com.xiaopeng.build.commons.extensions.getAllatoriAssetsOutputRoot
 import com.xiaopeng.build.commons.extensions.getAllatoriClassesRoot
 import com.xiaopeng.build.commons.extensions.toAllatoriReleaseVariantName
 import org.gradle.api.GradleException
@@ -76,8 +77,23 @@ class AllatoriObfuscateModule(private val mProject: Project, private val mCompil
         val obfuscatedRoot: File = getObfuscatedRoot(classesRoot = classesRoot)
         obfuscatedRoot.deleteRecursively()
         mObfuscateManager.obfuscate(variantName = mVariantName, configFile = configFile)
+        ensureAssetsOutputRoot()
 
         replaceClassesRoot(classesRoot = classesRoot, obfuscatedRoot = obfuscatedRoot)
+    }
+
+    /**
+     * 保证 Allatori 的 assets 输出目录存在。
+     *
+     * 模块没有 `src/main/assets` 时输入目录是空的，Allatori 不会创建对应的输出目录；
+     * 而该目录既是编译任务声明的输出，又是 assets 合并任务声明的输入，
+     * 缺失会让 `mergeReleaseAssets` 这类任务的输入校验直接失败。
+     */
+    private fun ensureAssetsOutputRoot() {
+        val assetsOutputRoot: File = mProject.getAllatoriAssetsOutputRoot(variantName = mVariantName)
+        if (!assetsOutputRoot.isDirectory) {
+            assetsOutputRoot.mkdirs()
+        }
     }
 
     /**

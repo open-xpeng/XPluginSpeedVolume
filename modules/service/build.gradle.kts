@@ -1,5 +1,11 @@
 plugins {
     alias(libs.plugins.android.library)
+    id("com.xiaopeng.build.allatori")
+}
+
+allatori {
+    enabled = true
+    config(path = "allatori.xml")
 }
 
 android {

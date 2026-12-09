@@ -91,7 +91,7 @@ class XposedMain @Keep constructor() : IXposedHookLoadPackageCatching {
                 single<Gson    > { GsonBuilder().excludeFieldsWithoutExposeAnnotation().serializeNulls().create() }
                 single<Handler > { Handler(Looper.getMainLooper()) }
                 single<EventBus> { AsyncEventBus(Executors.newCachedThreadPool(), mGuavaAsyncEventBusSubscriberExceptionHandler) }
-                single<Long>     { application.packageName.hashCode().toUInt().toLong() }
+                single<Long>     { BuildConfig.APPLICATION_ID.hashCode().toUInt().toLong() }
                 // @formatter:on
             }
 

@@ -59,10 +59,17 @@ class AllatoriPlugin : Plugin<Project> {
         if (!extension.enabled) {
             return
         }
-        compileTask.inputs.file(project.provider { extension.resolveConfiguration(project = project) })
-        compileTask.inputs.files(project.provider { listOfNotNull(extension.resolveNaming(project = project)) })
+        compileTask.inputs.file(project.provider {
+            extension.resolveConfiguration(project = project)
+        })
+        compileTask.inputs
+            .files(project.provider {
+                listOfNotNull(extension.resolveNaming(project = project))
+            })
             .withPropertyName("allatoriNaming")
-        compileTask.inputs.dir(project.file("src/main/assets"))
+        compileTask.inputs.dir(project.provider {
+            project.file("src/main/assets").takeIf { directory -> directory.isDirectory }
+        })
             .withPropertyName("allatoriAssets")
             .optional()
         compileTask.outputs.dir(project.provider { project.getAllatoriAssetsOutputRoot(variantName = variantName) })
@@ -82,7 +89,10 @@ class AllatoriPlugin : Plugin<Project> {
             return
         }
         mergeAssetsTask.dependsOn(toAllatoriCompilerTaskName(variantName = variantName))
-        mergeAssetsTask.inputs.dir(project.provider { project.getAllatoriAssetsOutputRoot(variantName = variantName) })
+        mergeAssetsTask.inputs
+            .dir(project.provider {
+                project.getAllatoriAssetsOutputRoot(variantName = variantName)
+            })
             .withPropertyName("allatoriObfuscatedAssets")
         mergeAssetsTask.doLast {
             val assetsModule = AllatoriAssetsModule(mProject = project, mMergeAssetsTask = mergeAssetsTask)

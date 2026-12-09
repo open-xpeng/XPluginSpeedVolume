@@ -1,0 +1,49 @@
+<!--
+  ~ Copyright 2026 OpenXpeng
+  ~
+  ~ Licensed under the Apache License, Version 2.0 (the "License");
+  ~ you may not use this file except in compliance with the License.
+  ~ You may obtain a copy of the License at
+  ~
+  ~    http://www.apache.org/licenses/LICENSE-2.0
+  ~
+  ~ Unless required by applicable law or agreed to in writing, software
+  ~ distributed under the License is distributed on an "AS IS" BASIS,
+  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  ~ See the License for the specific language governing permissions and
+  ~ limitations under the License.
+  -->
+<config>
+    <input>
+        <dir in="${classesRoot}" out="${classesRoot}-obfuscated" />
+        <dir in="${assetsRoot}" out="${assetsRoot}-obfuscated" />
+    </input>
+
+    <classpath>
+        <jar name="${androidJar}" />
+        <jar name="${classpathJars}" />
+    </classpath>
+
+    <keep-names>
+        <class template="class *">
+            <field template="*" />
+            <method template="*(**)" />
+        </class>
+    </keep-names>
+
+    <expiry date="2100/01/01" string="哥哥别逆了，混口饭吃而已" />
+    <property name="log-file" value="${logFile}" />
+    <property name="inner-classes" value="remove" />
+    <property name="remove-toString" value="enable" />
+    <property name="string-encryption" value="maximum" />
+    <property name="string-encryption-version" value="v4" />
+    <property name="string-encryption-type" value="fast" />
+    <property name="control-flow-obfuscation" value="enable" />
+    <property name="extensive-flow-obfuscation" value="maximum" />
+    <property name="default-package" value="java.io" />
+    <property name="force-default-package" value="enable" />
+    <property name="output-jar-compression-level" value="9" />
+    <property name="line-numbers" value="obfuscate" />
+    <property name="update-resource-contents" apply2file="xposed_init" value="enable:UTF-8" />
+
+</config>
