@@ -20,5 +20,6 @@
     <array name="xposed_scope">
         <item>com.android.car</item>
         <item>com.xiaopeng.instrument</item>
+        <item>com.xiaopeng.car.settings</item>
     </array>
 </resources>

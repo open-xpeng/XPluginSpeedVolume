@@ -30,6 +30,7 @@ import com.xiaopeng.xposed.speed.volume.managers.ILoggerManager
 import com.xiaopeng.xposed.speed.volume.managers.impls.ImplLoggerManager
 import com.xiaopeng.xposed.speed.volume.module.instrument.InstrumentApplicationOnCreateCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.module.service.CarServiceApplicationOnCreateCompletableOnSubscribe
+import com.xiaopeng.xposed.speed.volume.module.settings.SettingsApplicationOnCreateCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.xposed.logger.LoggerKoin
 import com.xiaopeng.xposed.speed.volume.xposed.wrappers.IXposedHookLoadPackageCatching
 import com.xiaopeng.xposed.speed.volume.xposed.wrappers.XCMethodHookWrapper
@@ -67,9 +68,10 @@ class XposedMain @Keep constructor() : IXposedHookLoadPackageCatching {
 
         private fun onApplicationOnCreate(application: Application) {
             val module: CompletableOnSubscribe? = when (mLoadPackageParam.packageName) {
-                "com.android.car"        -> CarServiceApplicationOnCreateCompletableOnSubscribe
-                "com.xiaopeng.instrument" -> InstrumentApplicationOnCreateCompletableOnSubscribe
-                else                     -> null
+                "com.android.car"           -> CarServiceApplicationOnCreateCompletableOnSubscribe
+                "com.xiaopeng.instrument"   -> InstrumentApplicationOnCreateCompletableOnSubscribe
+                "com.xiaopeng.car.settings" -> SettingsApplicationOnCreateCompletableOnSubscribe
+                else                        -> null
             }
 
             if (module == null) {
