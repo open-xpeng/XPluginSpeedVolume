@@ -18,6 +18,7 @@ package com.xiaopeng.xposed.speed.volume.module.service.modules
 
 import android.car.Car
 import android.car.hardware.CarPropertyValue
+import android.car.hardware.property.CarPropertyManager
 import android.car.hardware.vcu.CarVcuManager
 import android.hardware.automotive.vehicle.V2_0.VehicleProperty
 import com.xiaopeng.xposed.speed.volume.module.service.beans.GuavaEventSpeedValue
@@ -41,7 +42,40 @@ internal object CarSpeedMonitorCompletableOnSubscribe : CompletableOnSubscribe, 
     override fun subscribe(emitter: CompletableEmitter) {
         val vcuManager = mRuntimeManager.car.getCarManager(Car.XP_VCU_SERVICE) as CarVcuManager
         vcuManager.registerPropCallback(listOf(VehicleProperty.VCU_RAW_CAR_SPEED), mCarVcuEventCallback)
+
+        // 两种方式都正常
+        // val carPropertyManager = mRuntimeManager.car.getCarManager(Car.PROPERTY_SERVICE) as CarPropertyManager
+        // carPropertyManager.registerCallback(mPropertyVcuSpeedCallback, VehicleProperty.VCU_RAW_CAR_SPEED, 0f)
         emitter.onComplete()
+    }
+
+    /**
+     *
+     */
+    private val mPropertyVcuSpeedCallback: CarPropertyManager.CarPropertyEventCallback<Float> = object : CarPropertyManager.CarPropertyEventCallback<Float> {
+        override fun onChangeEvent(carPropertyValue: CarPropertyValue<Float>) {
+            try {
+                onChangeEventCatching(carPropertyValue)
+            } catch (t: Throwable) {
+                mLogger.error("CarSpeedMonitorCompletableOnSubscribe:mPropertyVcuSpeedCallback:onChangeEvent", t)
+            }
+        }
+
+        private fun onChangeEventCatching(carPropertyValue: CarPropertyValue<Float>) {
+            val speedKmh = carPropertyValue.value
+            if (speedKmh.isFinite().not()) {
+                mLogger.warn("CarSpeedMonitorCompletableOnSubscribe:mPropertyVcuSpeedCallback:onChangeEventCatching invalid speed value={}", speedKmh)
+                return
+            }
+            mLogger.debug("CarSpeedMonitorCompletableOnSubscribe:mPropertyVcuSpeedCallback:onChangeEventCatching speedKmh={}", speedKmh)
+            mRuntimeManager.speed = GuavaEventSpeedValue(value = speedKmh)
+        }
+
+
+        override fun onErrorEvent(propertyId: Int, zone: Int) {
+            mLogger.error("CarSpeedMonitorCompletableOnSubscribe:mPropertyVcuSpeedCallback:onChangeEventCatching propertyId={} zone={}", propertyId, zone)
+        }
+
     }
 
     /**
@@ -64,6 +98,9 @@ internal object CarSpeedMonitorCompletableOnSubscribe : CompletableOnSubscribe, 
             if (speedKmh.isFinite().not()) {
                 mLogger.warn("CarSpeedMonitorCompletableOnSubscribe:invalid speed value={}", speedKmh)
                 return
+            }
+            if (mLogger.isDebugEnabled) {
+                mLogger.debug("CarSpeedMonitorCompletableOnSubscribe:onChangeEventCatching: speedKmh={}", speedKmh)
             }
             mRuntimeManager.speed = GuavaEventSpeedValue(value = speedKmh)
         }

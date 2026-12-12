@@ -19,7 +19,6 @@
     <string name="xposed_description">音量随车速自动变大变小，车速快就大声，车速慢就小声</string>
     <array name="xposed_scope">
         <item>com.android.car</item>
-        <item>com.xiaopeng.instrument</item>
         <item>com.xiaopeng.car.settings</item>
     </array>
 </resources>

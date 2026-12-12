@@ -44,9 +44,6 @@ internal object JniInterfaceCompletableOnSubscribe : CompletableOnSubscribe, Koi
 
     private var mHookHandle: XC_MethodHook.Unhook? = null
 
-    /** 上次打印的仪表盘车速，按整 km/h 限频，避免 JNI 高频回调刷屏。 */
-    private var mLastLoggedKmh: Int = Int.MIN_VALUE
-
     override fun subscribe(emitter: CompletableEmitter) {
         if (mHookHandle != null) {
             emitter.onComplete()
@@ -66,11 +63,6 @@ internal object JniInterfaceCompletableOnSubscribe : CompletableOnSubscribe, Koi
                 mLogger.info("JniInterfaceCompletableOnSubscribe:display kmh is null")
                 return
             }
-
-            if (kmh == mLastLoggedKmh) {
-                return
-            }
-            mLastLoggedKmh = kmh
             mLogger.info("JniInterfaceCompletableOnSubscribe:display kmh={}", kmh)
         }
     }

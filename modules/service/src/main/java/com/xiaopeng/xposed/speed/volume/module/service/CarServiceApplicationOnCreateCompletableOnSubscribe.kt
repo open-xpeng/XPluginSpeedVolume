@@ -25,6 +25,7 @@ import com.xiaopeng.xposed.speed.volume.module.service.modules.CarAudioDeviceInf
 import com.xiaopeng.xposed.speed.volume.module.service.modules.CarAudioServiceCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.module.service.modules.CarSpeedMonitorCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.module.service.modules.CarSpeedSimulateCompletableOnSubscribe
+import com.xiaopeng.xposed.speed.volume.module.service.modules.LoggerLevelConfigCompletableOnSubscribe
 import com.xiaopeng.xposed.speed.volume.module.service.modules.SdvcLevelMonitorCompletableOnSubscribe
 import io.reactivex.rxjava3.core.Completable
 import io.reactivex.rxjava3.core.CompletableEmitter
@@ -48,6 +49,7 @@ object CarServiceApplicationOnCreateCompletableOnSubscribe : CompletableOnSubscr
         loadKoinModules(mKoinModule)
 
         val modules: Array<Completable> = arrayOf(
+            Completable.create(LoggerLevelConfigCompletableOnSubscribe),
             Completable.create(CarAudioDeviceInfoCompletableOnSubscribe),
             Completable.create(CarAudioServiceCompletableOnSubscribe),
             Completable.create(CarSpeedMonitorCompletableOnSubscribe),

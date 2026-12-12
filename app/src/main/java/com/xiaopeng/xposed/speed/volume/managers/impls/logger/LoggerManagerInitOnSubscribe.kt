@@ -52,8 +52,7 @@ class LoggerManagerInitOnSubscribe : CompletableOnSubscribeWrapper, KoinComponen
     override fun subscribe(emitter: CompletableEmitter) {
         val loggerContext: LoggerContext = LoggerFactory.getILoggerFactory() as LoggerContext
         loggerContext.reset()
-        // 各进程统一落在 /sdcard/Android/<package>/cache/logs/speed_volume
-        loggerContext.putProperty("CACHE_DIR", File(mAppContext.externalCacheDir, "logs/speed_volume").absolutePath)
+        loggerContext.putProperty("CACHE_DIR", "/data/cache/xplugin/${mAppContext.packageName}/logs/speed_volume")
         loggerContext.putProperty("PROCESS_ID", mProcessName)
 
         val logger: Logger = loggerContext.getLogger("ROOT")
@@ -106,7 +105,7 @@ class LoggerManagerInitOnSubscribe : CompletableOnSubscribeWrapper, KoinComponen
 
         val patternLayout = PatternLayoutEncoder()
         patternLayout.context = loggerContext
-        patternLayout.pattern = OptionHelper.substVars($$"[XPluginSpeedVolume] %-41(%F:%L) [${PROCESS_ID}:%-26thread] %m%n", loggerContext)
+        patternLayout.pattern = OptionHelper.substVars($$"[XPluginSpeedVolume] %-50(%F:%L) [${PROCESS_ID}:%-26thread] %m%n", loggerContext)
         patternLayout.charset = Charsets.UTF_8
         patternLayout.start()
 
