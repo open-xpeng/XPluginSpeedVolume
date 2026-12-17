@@ -84,7 +84,13 @@ internal object LaboratoryFragmentCompletableOnSubscribe : CompletableOnSubscrib
                 return
             }
 
-            contentLayout.addView(mItemViewFactory.create(context))
+            val entryItem: View? = mItemViewFactory.create(context)
+            if (entryItem == null) {
+                mLogger.error("LaboratoryFragmentCompletableOnSubscribe:speed volume entry create failed, injection aborted")
+                return
+            }
+
+            contentLayout.addView(entryItem)
 
             mLogger.info("LaboratoryFragmentCompletableOnSubscribe:speed volume entry injected")
         }
