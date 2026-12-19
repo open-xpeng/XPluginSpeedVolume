@@ -17,16 +17,21 @@
 package com.xiaopeng.xposed.speed.volume.module.settings.ui.view
 
 import android.annotation.SuppressLint
+import android.app.Activity
 import android.content.Context
 import android.content.res.ColorStateList
+import android.graphics.drawable.DrawableContainer
+import android.graphics.drawable.GradientDrawable
 import android.os.Handler
-import android.view.ContextThemeWrapper
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewStub
 import android.widget.LinearLayout
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.xiaopeng.xposed.speed.volume.module.settings.commons.extensions.findHostDimen
 import com.xiaopeng.xposed.speed.volume.module.settings.commons.extensions.findHostDrawable
+import com.xiaopeng.xposed.speed.volume.module.settings.commons.extensions.findHostId
 import com.xiaopeng.xposed.speed.volume.module.settings.commons.extensions.findHostLayout
 import com.xiaopeng.xposed.speed.volume.module.settings.commons.extensions.findHostStyle
 import com.xiaopeng.xposed.speed.volume.module.settings.managers.ISpeedVolumeManager
@@ -45,15 +50,19 @@ internal object SpeedVolumeItemViewFactory : (ViewGroup) -> Unit, KoinComponent 
 
     private val mListMultipleSdvcViewId: Int = View.generateViewId()
 
+    /**
+     * @param view => com.xiaopeng.xui.widget.XScrollView
+     */
     override fun invoke(view: ViewGroup) {
         if (view.findViewById<View>(mListMultipleSdvcViewId) != null) {
             mLogger.warn("SpeedVolumeItemViewFactory:invoke view={}", view)
             return
         }
 
-        val context: Context = view.context
-        val mSoldierLevel: XListMultiple = view.findViewById(id = "soldier_level")
-        val parentViewGroup: XLinearLayout = mSoldierLevel.parent as XLinearLayout
+        // context = com.xiaopeng.car.settings.ui.activity.MainActivity
+        val context: Context = view.context as Activity
+        val mSoldierLevel: View = view.findViewById(id = "soldier_level")
+        val parentViewGroup: XLinearLayout = mSoldierLevel.parent.parent as XLinearLayout
 
         /**
          *  <com.xiaopeng.xui.widget.XListMultiple
@@ -67,8 +76,7 @@ internal object SpeedVolumeItemViewFactory : (ViewGroup) -> Unit, KoinComponent 
          *      app:list_multiple_text_sub="@string/laboratory_soldier_tips" />
          */
         val styleXListMultiple = context.findHostStyle("XList.Multiple")
-        val contextThemeWrapper = ContextThemeWrapper(context, styleXListMultiple)
-        val xListMultipleSdvcItem = XListMultiple(contextThemeWrapper, null, 0)
+        val xListMultipleSdvcItem = XListMultiple(context, null, 0, styleXListMultiple)
 
         val bottomStub: ViewStub = xListMultipleSdvcItem.findViewById(id = "x_list_bottom")
         bottomStub.layoutResource = context.findHostLayout("laboratory_list_multiple_action_segmented_level")
@@ -78,15 +86,27 @@ internal object SpeedVolumeItemViewFactory : (ViewGroup) -> Unit, KoinComponent 
         xTabLayout.setVuiLabel("随速音量")
         xTabLayout.setOnTabChangeListener(mOnTabChangeListener)
         xListMultipleSdvcItem.id = mListMultipleSdvcViewId
-        xListMultipleSdvcItem.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
-        xListMultipleSdvcItem.setBackgroundResource(context.findHostDrawable("list_item_top_arc_bg"))
+        val sourceParams = mSoldierLevel.layoutParams
+        xListMultipleSdvcItem.layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, sourceParams.height).apply {
+            topMargin = (sourceParams as? ViewGroup.MarginLayoutParams)?.topMargin ?: 0
+            bottomMargin = context.findHostDimen("padding_normal", topMargin)
+        }
         xListMultipleSdvcItem.setText("随速音量")
         xListMultipleSdvcItem.setTextSub("音量随车速自动变大变小，车速快就大声，车速慢就小声")
         xListMultipleSdvcItem.visibility = View.VISIBLE
         xListMultipleSdvcItem.cloneVuiByView(mSoldierLevel)
-        parentViewGroup.addView(xListMultipleSdvcItem, 3)
+        xListMultipleSdvcItem.setThemedBackground(context.findHostDrawable("x_list_item_selector_new"))
+        parentViewGroup.addView(xListMultipleSdvcItem, 4)
 
         mAppHandler.postDelayed(RefreshRunnable(xTabLayout), 200)
+    }
+
+    private fun XListMultiple.setThemedBackground(backgroundId: Int) {
+        setBackgroundResource(backgroundId)
+        Reflect.on(this)
+            .field("mXViewDelegate")
+            .call("getThemeViewModel")
+            .call("setBackgroundResource", backgroundId)
     }
 
     private class RefreshRunnable(private val mTabLayout: XTabLayout) : Runnable {
