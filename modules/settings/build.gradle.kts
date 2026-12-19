@@ -44,9 +44,8 @@ kotlin {
 dependencies {
     implementation(libs.common.joor)
 
-    compileOnly(project(":modules:stub-api"))
     compileOnly(libs.common.xposed)
-    compileOnly(libs.xpeng.xui) { artifact { type = "aar" } }
+    compileOnly(libs.xpeng.widget)
 
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.core)

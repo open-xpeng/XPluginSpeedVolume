@@ -42,6 +42,7 @@ import org.joor.Reflect
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
+@Suppress("DEPRECATION")
 internal object SpeedVolumeItemViewFactory : (ViewGroup) -> Unit, KoinComponent {
 
     private val mAppHandler: Handler by inject()
