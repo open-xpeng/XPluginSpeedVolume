@@ -44,9 +44,8 @@ kotlin {
 dependencies {
     implementation(libs.common.joor)
 
+    compileOnly(project(":modules:stub-api"))
     compileOnly(libs.common.xposed)
-    // 宿主 com.xiaopeng.car.settings 自带 com.xiaopeng.xui.*，
-    // 此处仅编译期引用，禁止打包进 APK，否则与宿主类冲突。
     compileOnly(libs.xpeng.xui) { artifact { type = "aar" } }
 
     implementation(platform(libs.koin.bom))
