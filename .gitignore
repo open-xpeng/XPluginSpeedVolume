@@ -23,5 +23,4 @@ captures
 .worktrees
 target
 logs
-docs
 decompile/
